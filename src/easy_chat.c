@@ -1277,19 +1277,21 @@ static const u16 sRestrictedWordSpecies[] = {
 
 
 // In addition to the task defines below, these two elements
-// have their indexes used explicitly because they are 4-byte
-// pointers, and occupy the next data element as well.
-// SetWordTaskArg/GetWordTaskArg use these defines to
-// read the pointer from the two elements
+// have their indexes used explicitly because they store
+// pointers via SetPtrTaskArg/GetPtrTaskArg, which occupy
+// sizeof(uintptr_t)/sizeof(s16) consecutive data elements
+// (2 on 32-bit, 4 on 64-bit).
 #define TASKIDX_WORDS         2
-#define TASKIDX_EXIT_CALLBACK 4
+// NOTE: On 64-bit, TASKIDX_WORDS uses data[2] through data[5],
+// so TASKIDX_EXIT_CALLBACK starts at 6 to avoid overlap.
+#define TASKIDX_EXIT_CALLBACK 6
 
 #define tState        data[0]
 #define tType         data[1]
-#define tWords        data[TASKIDX_WORDS] // Occupies 2 and 3
-#define tExitCallback data[TASKIDX_EXIT_CALLBACK] // Occupies 4 and 5
-#define tFuncId       data[6]
-#define tPersonType   data[7]
+#define tWords        data[TASKIDX_WORDS] // Occupies 2-3 (32-bit) or 2-5 (64-bit)
+#define tExitCallback data[TASKIDX_EXIT_CALLBACK] // Occupies 6-7 (32-bit) or 6-9 (64-bit)
+#define tFuncId       data[10]
+#define tPersonType   data[11]
 
 void DoEasyChatScreen(u8 type, u16 *words, MainCallback exitCallback, u8 displayedPersonType)
 {
@@ -1299,8 +1301,8 @@ void DoEasyChatScreen(u8 type, u16 *words, MainCallback exitCallback, u8 display
     taskId = CreateTask(Task_InitEasyChatScreen, 0);
     gTasks[taskId].tType = type;
     gTasks[taskId].tPersonType = displayedPersonType;
-    SetWordTaskArg(taskId, TASKIDX_WORDS, (u32)words);
-    SetWordTaskArg(taskId, TASKIDX_EXIT_CALLBACK, (u32)exitCallback);
+    SetPtrTaskArg(taskId, TASKIDX_WORDS, (uintptr_t)words);
+    SetPtrTaskArg(taskId, TASKIDX_EXIT_CALLBACK, (uintptr_t)exitCallback);
     SetMainCallback2(CB2_EasyChatScreen);
 }
 
@@ -1386,7 +1388,7 @@ static void Task_EasyChatScreen(u8 taskId)
         break;
     case MAINSTATE_EXIT:
         if (!gPaletteFade.active)
-            ExitEasyChatScreen((MainCallback)GetWordTaskArg(taskId, TASKIDX_EXIT_CALLBACK));
+            ExitEasyChatScreen((MainCallback)GetPtrTaskArg(taskId, TASKIDX_EXIT_CALLBACK));
         break;
     case MAINSTATE_WAIT_FADE_IN:
         if (!gPaletteFade.active)
@@ -1414,21 +1416,21 @@ static bool8 InitEasyChatScreen(u8 taskId)
         if (!InitEasyChatScreenWordData())
         {
             // Alloc failed, exit
-            ExitEasyChatScreen((MainCallback)GetWordTaskArg(taskId, TASKIDX_EXIT_CALLBACK));
+            ExitEasyChatScreen((MainCallback)GetPtrTaskArg(taskId, TASKIDX_EXIT_CALLBACK));
         }
         break;
     case 2:
-        if (!InitEasyChatScreenStruct(tType, (u16 *)GetWordTaskArg(taskId, TASKIDX_WORDS), tPersonType))
+        if (!InitEasyChatScreenStruct(tType, (u16 *)GetPtrTaskArg(taskId, TASKIDX_WORDS), tPersonType))
         {
             // Alloc failed, exit
-            ExitEasyChatScreen((MainCallback)GetWordTaskArg(taskId, TASKIDX_EXIT_CALLBACK));
+            ExitEasyChatScreen((MainCallback)GetPtrTaskArg(taskId, TASKIDX_EXIT_CALLBACK));
         }
         break;
     case 3:
         if (!InitEasyChatScreenControl())
         {
             // Alloc failed, exit
-            ExitEasyChatScreen((MainCallback)GetWordTaskArg(taskId, TASKIDX_EXIT_CALLBACK));
+            ExitEasyChatScreen((MainCallback)GetPtrTaskArg(taskId, TASKIDX_EXIT_CALLBACK));
         }
         break;
     case 4:

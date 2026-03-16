@@ -183,6 +183,14 @@ u32 ScriptReadWord(struct ScriptContext *ctx)
     return (((((value3 << 8) + value2) << 8) + value1) << 8) + value0;
 }
 
+const u8 *ScriptReadPtr(struct ScriptContext *ctx)
+{
+    uintptr_t value = 0;
+    for (int i = 0; i < SCRIPT_PTR_SIZE; i++)
+        value |= (uintptr_t)(*(ctx->scriptPtr++)) << (i * 8);
+    return (const u8 *)value;
+}
+
 void LockPlayerFieldControls(void)
 {
     sLockFieldControls = TRUE;
@@ -289,7 +297,7 @@ u8 *MapHeaderGetScriptTable(u8 tag)
             mapScripts++;
             return T2_READ_PTR(mapScripts);
         }
-        mapScripts += 5;
+        mapScripts += 1 + SCRIPT_PTR_SIZE;
     }
 }
 
@@ -325,7 +333,7 @@ u8 *MapHeaderCheckScriptTable(u8 tag)
         // Run map script if vars are equal
         if (VarGet(varIndex1) == VarGet(varIndex2))
             return T2_READ_PTR(ptr);
-        ptr += 4;
+        ptr += SCRIPT_PTR_SIZE;
     }
 }
 

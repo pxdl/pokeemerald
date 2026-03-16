@@ -1,24 +1,34 @@
 	.macro song label:req, music_player:req, unknown:req
-	.int \label
+	emit_ptr \label
 	.short \music_player
 	.short \unknown
+	.ifdef PTR64
+	.space 4  /* align struct Song to 8-byte boundary (16 bytes total) */
+	.endif
 	.endm
 
 	.macro music_player info_struct:req, track_struct:req, num_tracks:req, unknown:req
-	.int \info_struct
-	.int \track_struct
+	emit_ptr \info_struct
+	emit_ptr \track_struct
 	.byte \num_tracks
 	.space 1  /* Padding*/
 	.short \unknown
+	.ifdef PTR64
+	.space 4  /* align struct MusicPlayer to 8-byte boundary (24 bytes total) */
+	.endif
 	.endm
 
 	.macro voice_group label:req, starting_note
 	.align 2
 	.ifb \starting_note
-		.global voicegroup_\label 
+		.global voicegroup_\label
 		voicegroup_\label:
 	.else
+		.ifdef PTR64
+		.set voicegroup_\label, . - \starting_note * 0x14
+		.else
 		.set voicegroup_\label, . - \starting_note * 0xC
+		.endif
 	.endif
 	.endm
 
@@ -28,10 +38,24 @@
 		keysplit_\label:
 		.set _last_note, 0
 	.else
+	.ifdef PTR64
+		@ On 64-bit, pad keys 0..starting_note-1 with index 0 so every
+		@ key maps to a valid entry. On GBA, the negative label offset
+		@ read adjacent ROM data harmlessly; on 64-bit the different
+		@ struct stride (20 vs 12) makes those reads produce bad pointers.
+		.global keysplit_\label
+		keysplit_\label:
+		.rept \starting_note
+		  .byte 0
+		.endr
+		.set _last_note, \starting_note
+	.else
 		.set keysplit_\label, . - \starting_note
 		.set _last_note, \starting_note
 	.endif
+	.endif
 	.set _last_split, 0
+	.set _keysplit_last_index, 0
 	.endm
 
 	.macro split index:req, ending_note:req
@@ -48,4 +72,5 @@
 	.endif
 	.set _last_note, \ending_note
 	.set _last_split, 1
+	.set _keysplit_last_index, \index
 	.endm

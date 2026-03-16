@@ -15,38 +15,38 @@
 
 	.align 2
 gContestAI_ScriptsTable::
-	.int AI_CheckBadMove      /* CONTEST_AI_CHECK_BAD_MOVE*/
-	.int AI_CheckCombo        /* CONTEST_AI_CHECK_COMBO*/
-	.int AI_CheckBoring       /* CONTEST_AI_CHECK_BORING*/
-	.int AI_CheckExcitement   /* CONTEST_AI_CHECK_EXCITEMENT*/
-	.int AI_CheckOrder        /* CONTEST_AI_CHECK_ORDER*/
-	.int AI_CheckGoodMove     /* CONTEST_AI_CHECK_GOOD_MOVE*/
-	.int AI_Erratic           /* CONTEST_AI_ERRATIC*/
-	.int AI_Nothing           /* CONTEST_AI_DUMMY_1*/
-	.int AI_Nothing           /* CONTEST_AI_DUMMY_2*/
-	.int AI_Nothing           /* CONTEST_AI_DUMMY_3*/
-	.int AI_Nothing           /* CONTEST_AI_DUMMY_4*/
-	.int AI_Nothing           /* CONTEST_AI_DUMMY_5*/
-	.int AI_Nothing           /* CONTEST_AI_DUMMY_6*/
-	.int AI_Nothing           /* CONTEST_AI_DUMMY_7*/
-	.int AI_Nothing           /* CONTEST_AI_DUMMY_8*/
-	.int AI_Nothing           /* CONTEST_AI_DUMMY_9*/
-	.int AI_Nothing           /* CONTEST_AI_DUMMY_10*/
-	.int AI_Nothing           /* CONTEST_AI_DUMMY_11*/
-	.int AI_Nothing           /* CONTEST_AI_DUMMY_12*/
-	.int AI_Nothing           /* CONTEST_AI_DUMMY_13*/
-	.int AI_Nothing           /* CONTEST_AI_DUMMY_14*/
-	.int AI_Nothing           /* CONTEST_AI_DUMMY_15*/
-	.int AI_Nothing           /* CONTEST_AI_DUMMY_16*/
-	.int AI_Nothing           /* CONTEST_AI_DUMMY_17*/
-	.int AI_Nothing           /* CONTEST_AI_DUMMY_18*/
-	.int AI_Nothing           /* CONTEST_AI_DUMMY_19*/
-	.int AI_Nothing           /* CONTEST_AI_DUMMY_20*/
-	.int AI_Nothing           /* CONTEST_AI_DUMMY_21*/
-	.int AI_Nothing           /* CONTEST_AI_DUMMY_22*/
-	.int AI_Nothing           /* CONTEST_AI_DUMMY_23*/
-	.int AI_Nothing           /* CONTEST_AI_DUMMY_24*/
-	.int AI_Nothing           /* CONTEST_AI_DUMMY_25*/
+	emit_ptr AI_CheckBadMove      /* CONTEST_AI_CHECK_BAD_MOVE*/
+	emit_ptr AI_CheckCombo        /* CONTEST_AI_CHECK_COMBO*/
+	emit_ptr AI_CheckBoring       /* CONTEST_AI_CHECK_BORING*/
+	emit_ptr AI_CheckExcitement   /* CONTEST_AI_CHECK_EXCITEMENT*/
+	emit_ptr AI_CheckOrder        /* CONTEST_AI_CHECK_ORDER*/
+	emit_ptr AI_CheckGoodMove     /* CONTEST_AI_CHECK_GOOD_MOVE*/
+	emit_ptr AI_Erratic           /* CONTEST_AI_ERRATIC*/
+	emit_ptr AI_Nothing           /* CONTEST_AI_DUMMY_1*/
+	emit_ptr AI_Nothing           /* CONTEST_AI_DUMMY_2*/
+	emit_ptr AI_Nothing           /* CONTEST_AI_DUMMY_3*/
+	emit_ptr AI_Nothing           /* CONTEST_AI_DUMMY_4*/
+	emit_ptr AI_Nothing           /* CONTEST_AI_DUMMY_5*/
+	emit_ptr AI_Nothing           /* CONTEST_AI_DUMMY_6*/
+	emit_ptr AI_Nothing           /* CONTEST_AI_DUMMY_7*/
+	emit_ptr AI_Nothing           /* CONTEST_AI_DUMMY_8*/
+	emit_ptr AI_Nothing           /* CONTEST_AI_DUMMY_9*/
+	emit_ptr AI_Nothing           /* CONTEST_AI_DUMMY_10*/
+	emit_ptr AI_Nothing           /* CONTEST_AI_DUMMY_11*/
+	emit_ptr AI_Nothing           /* CONTEST_AI_DUMMY_12*/
+	emit_ptr AI_Nothing           /* CONTEST_AI_DUMMY_13*/
+	emit_ptr AI_Nothing           /* CONTEST_AI_DUMMY_14*/
+	emit_ptr AI_Nothing           /* CONTEST_AI_DUMMY_15*/
+	emit_ptr AI_Nothing           /* CONTEST_AI_DUMMY_16*/
+	emit_ptr AI_Nothing           /* CONTEST_AI_DUMMY_17*/
+	emit_ptr AI_Nothing           /* CONTEST_AI_DUMMY_18*/
+	emit_ptr AI_Nothing           /* CONTEST_AI_DUMMY_19*/
+	emit_ptr AI_Nothing           /* CONTEST_AI_DUMMY_20*/
+	emit_ptr AI_Nothing           /* CONTEST_AI_DUMMY_21*/
+	emit_ptr AI_Nothing           /* CONTEST_AI_DUMMY_22*/
+	emit_ptr AI_Nothing           /* CONTEST_AI_DUMMY_23*/
+	emit_ptr AI_Nothing           /* CONTEST_AI_DUMMY_24*/
+	emit_ptr AI_Nothing           /* CONTEST_AI_DUMMY_25*/
 
 
 /* Unused. Encourages improving condition on the 1st appeal, or startling mons if the users turn is later*/

@@ -1,6 +1,8 @@
 #ifndef GUARD_SPRITE_H
 #define GUARD_SPRITE_H
 
+#include <stdint.h>
+
 #define OAM_MATRIX_COUNT 32
 #define MAX_SPRITES 64
 #define SPRITE_NONE 0xFF
@@ -214,7 +216,13 @@ struct Sprite
     /*0x2D*/ u8 animLoopCounter;
 
     // general purpose data fields
+    // On 64-bit, sprite data needs extra slots for pointer storage
+    // (callbacks stored in data[6] need 4 halfwords instead of 2).
+#if UINTPTR_MAX > 0xFFFFFFFFUL
+    /*0x2E*/ s16 data[10];
+#else
     /*0x2E*/ s16 data[8];
+#endif
 
     /*0x3E*/ bool16 inUse:1;               //1
              bool16 coordOffsetEnabled:1;  //2

@@ -42,8 +42,7 @@ bool8 FldEff_SweetScent(void)
 
     SetWeatherScreenFadeOut();
     taskId = CreateFieldMoveTask();
-    gTasks[taskId].data[8] = (u32)StartSweetScentFieldEffect >> 16;
-    gTasks[taskId].data[9] = (u32)StartSweetScentFieldEffect;
+    SetPtrTaskArg(taskId, 8, (uintptr_t)StartSweetScentFieldEffect);
     return FALSE;
 }
 

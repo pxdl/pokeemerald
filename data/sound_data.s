@@ -1,3 +1,5 @@
+	.include "asm/macros/asm.inc"
+
 	.section .rodata
 
 	.include "asm/macros/m4a.inc"

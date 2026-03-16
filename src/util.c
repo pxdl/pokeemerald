@@ -135,6 +135,28 @@ void LoadWordFromTwoHalfwords(u16 *h, u32 *w)
     *w = h[0] | (s16)h[1] << 16;
 }
 
+// Number of s16 halfwords needed to store a pointer
+#define PTR_HALFWORDS (sizeof(void *) / sizeof(s16))
+
+void StorePtrInHalfwords(s16 *h, const void *ptr)
+{
+    uintptr_t val = (uintptr_t)ptr;
+    unsigned i;
+    for (i = 0; i < PTR_HALFWORDS; i++)
+        h[i] = (s16)(val >> (i * 16));
+}
+
+void *LoadPtrFromHalfwords(const s16 *h)
+{
+    uintptr_t val = 0;
+    unsigned i;
+    for (i = 0; i < PTR_HALFWORDS; i++)
+        val |= (uintptr_t)(u16)h[i] << (i * 16);
+    return (void *)val;
+}
+
+#undef PTR_HALFWORDS
+
 void SetBgAffineStruct(struct BgAffineSrcData *src, u32 texX, u32 texY, s16 scrX, s16 scrY, s16 sx, s16 sy, u16 alpha)
 {
     src->texX = texX;

@@ -216,9 +216,11 @@ u32 CreateLoopedTask(LoopedTask loopedTask, u32 priority)
     else
         taskId = CreateTask(Task_RunLoopedTask_LinkMode, priority);
 
-    SetWordTaskArg(taskId, 1, (u32)loopedTask);
+    SetPtrTaskArg(taskId, 1, (uintptr_t)loopedTask);
 
-    gTasks[taskId].data[3] = gNextLoopedTaskId;
+    // NOTE: On 64-bit, SetPtrTaskArg(taskId, 1, ...) uses data[1] through data[4],
+    // so the secondary ID is stored at data[5] to avoid overlap.
+    gTasks[taskId].data[5] = gNextLoopedTaskId;
     return LOOPED_TASK_ID(taskId, gNextLoopedTaskId++);
 }
 
@@ -229,7 +231,7 @@ bool32 IsLoopedTaskActive(u32 taskId)
 
     if (gTasks[primaryId].isActive
         && (gTasks[primaryId].func == Task_RunLoopedTask || gTasks[primaryId].func == Task_RunLoopedTask_LinkMode)
-        && gTasks[primaryId].data[3] == secondaryId)
+        && gTasks[primaryId].data[5] == secondaryId)
         return TRUE;
     else
         return FALSE;
@@ -242,7 +244,7 @@ bool32 FuncIsActiveLoopedTask(LoopedTask func)
     {
         if (gTasks[i].isActive
             && (gTasks[i].func == Task_RunLoopedTask || gTasks[i].func == Task_RunLoopedTask_LinkMode)
-            && (LoopedTask)GetWordTaskArg(i, 1) == func)
+            && (LoopedTask)GetPtrTaskArg(i, 1) == func)
             return TRUE;
     }
     return FALSE;
@@ -250,7 +252,7 @@ bool32 FuncIsActiveLoopedTask(LoopedTask func)
 
 static void Task_RunLoopedTask(u8 taskId)
 {
-    LoopedTask loopedTask = (LoopedTask)GetWordTaskArg(taskId, 1);
+    LoopedTask loopedTask = (LoopedTask)GetPtrTaskArg(taskId, 1);
     s16 *state = &gTasks[taskId].data[0];
     bool32 exitLoop = FALSE;
 
@@ -290,7 +292,7 @@ static void Task_RunLoopedTask_LinkMode(u8 taskId)
     if (Overworld_IsRecvQueueAtMax())
         return;
 
-    task = (LoopedTask)GetWordTaskArg(taskId, 1);
+    task = (LoopedTask)GetPtrTaskArg(taskId, 1);
     state = &gTasks[taskId].data[0];
     action = task(*state);
     switch (action)

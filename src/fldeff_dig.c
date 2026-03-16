@@ -7,6 +7,7 @@
 #include "overworld.h"
 #include "party_menu.h"
 #include "sprite.h"
+#include "task.h"
 #include "constants/field_effects.h"
 
 // static functions
@@ -39,8 +40,7 @@ bool8 FldEff_UseDig(void)
 {
     u8 taskId = CreateFieldMoveTask();
 
-    gTasks[taskId].data[8] = (u32)StartDigFieldEffect >> 16;
-    gTasks[taskId].data[9] = (u32)StartDigFieldEffect;
+    SetPtrTaskArg(taskId, 8, (uintptr_t)StartDigFieldEffect);
     if (!ShouldDoBrailleDigEffect())
         SetPlayerAvatarTransitionFlags(PLAYER_AVATAR_FLAG_ON_FOOT);
     return FALSE;

@@ -377,14 +377,15 @@ static void DrawDoor(const struct DoorGraphics *gfx, const struct DoorAnimFrame 
     }
 }
 
-#define tFramesHi data[0]
-#define tFramesLo data[1]
-#define tGfxHi data[2]
-#define tGfxLo data[3]
-#define tFrameId data[4]
-#define tCounter data[5]
-#define tX data[6]
-#define tY data[7]
+// Pointer-width-aware data layout:
+// data[0 .. PTR_SLOTS-1]           = frames pointer
+// data[PTR_SLOTS .. 2*PTR_SLOTS-1] = gfx pointer
+// Remaining scalar fields follow after the two pointers.
+#define DOOR_PTR_SLOTS ((int)(sizeof(void *) / sizeof(s16)))
+#define tFrameId data[2 * DOOR_PTR_SLOTS + 0]
+#define tCounter data[2 * DOOR_PTR_SLOTS + 1]
+#define tX       data[2 * DOOR_PTR_SLOTS + 2]
+#define tY       data[2 * DOOR_PTR_SLOTS + 3]
 
 // Draws a single frame of the door animation, or skips drawing to wait between frames.
 // Returns FALSE when the final frame has been reached
@@ -408,9 +409,9 @@ static bool32 AnimateDoorFrame(struct DoorGraphics *gfx, struct DoorAnimFrame *f
 
 static void Task_AnimateDoor(u8 taskId)
 {
-    u16 *data = (u16*) gTasks[taskId].data;
-    struct DoorAnimFrame *frames = (struct DoorAnimFrame *)(tFramesHi << 16 | tFramesLo);
-    struct DoorGraphics *gfx = (struct DoorGraphics *)(tGfxHi << 16 | tGfxLo);
+    s16 *data = gTasks[taskId].data;
+    struct DoorAnimFrame *frames = (struct DoorAnimFrame *)GetPtrTaskArg(taskId, 0);
+    struct DoorGraphics *gfx = (struct DoorGraphics *)GetPtrTaskArg(taskId, DOOR_PTR_SLOTS);
 
     if (AnimateDoorFrame(gfx, frames, data) == FALSE)
         DestroyTask(taskId);
@@ -448,11 +449,8 @@ static s8 StartDoorAnimationTask(const struct DoorGraphics *gfx, const struct Do
         tX = x;
         tY = y;
 
-        tFramesLo = (u32)frames;
-        tFramesHi = (u32)frames >> 16;
-
-        tGfxLo = (u32)gfx;
-        tGfxHi = (u32)gfx >> 16;
+        SetPtrTaskArg(taskId, 0, (uintptr_t)frames);
+        SetPtrTaskArg(taskId, DOOR_PTR_SLOTS, (uintptr_t)gfx);
 
         return taskId;
     }

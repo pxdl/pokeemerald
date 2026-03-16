@@ -12,13 +12,13 @@
 
 .macro createsprite template:req, anim_battler:req, subpriority_offset:req, argv:vararg
 	.byte 0x02
-	.int \template
+	emit_ptr \template
 	.if \anim_battler == ANIM_TARGET
 	.byte ANIMSPRITE_IS_TARGET | (\subpriority_offset & 0x7F)
 	.else
 	.byte (\subpriority_offset & 0x7F)
 	.endif
-	.byte (.Lsprite_\@_2 - .Lsprite_\@_1) / 2
+	.int (.Lsprite_\@_2 - .Lsprite_\@_1)
 .Lsprite_\@_1:
 	.short \argv
 .Lsprite_\@_2:
@@ -26,9 +26,9 @@
 
 	.macro createvisualtask addr:req, priority:req, argv:vararg
 	.byte 0x03
-	.int \addr
+	emit_ptr \addr
 	.byte \priority
-	.byte (.Lcreatetask_\@_2 - .Lcreatetask_\@_1) / 2
+	.int (.Lcreatetask_\@_2 - .Lcreatetask_\@_1)
 .Lcreatetask_\@_1:
 	.short \argv
 .Lcreatetask_\@_2:
@@ -81,7 +81,7 @@
 
 	.macro call ptr:req
 	.byte 0xe
-	.int \ptr
+	emit_ptr \ptr
 	.endm
 
 	.macro return
@@ -96,19 +96,19 @@
 
 	.macro choosetwoturnanim ptr1:req, ptr2:req
 	.byte 0x11
-	.int \ptr1
-	.int \ptr2
+	emit_ptr \ptr1
+	emit_ptr \ptr2
 	.endm
 
 	.macro jumpifmoveturn value:req, ptr:req
 	.byte 0x12
 	.byte \value
-	.int \ptr
+	emit_ptr \ptr
 	.endm
 
 	.macro goto ptr:req
 	.byte 0x13
-	.int \ptr
+	emit_ptr \ptr
 	.endm
 
 	.macro fadetobg bg:req
@@ -175,8 +175,8 @@
 
 	.macro createsoundtask addr:req, argv:vararg
 	.byte 0x1F
-	.int \addr
-	.byte (.Lcreatetask_1F_\@_2 - .Lcreatetask_1F_\@_1) / 2
+	emit_ptr \addr
+	.int (.Lcreatetask_1F_\@_2 - .Lcreatetask_1F_\@_1)
 .Lcreatetask_1F_\@_1:
 	.short \argv
 .Lcreatetask_1F_\@_2:
@@ -190,7 +190,7 @@
 	.byte 0x21
 	.byte \argId
 	.short \value
-	.int \ptr
+	emit_ptr \ptr
 	.endm
 
 	.macro monbg_static battler:req
@@ -205,7 +205,7 @@
 
 	.macro jumpifcontest ptr:req
 	.byte 0x24
-	.int \ptr
+	emit_ptr \ptr
 	.endm
 
 	.macro fadetobgfromset bgOpponent:req, bgPlayer:req, bgContest:req

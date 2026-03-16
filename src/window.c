@@ -528,7 +528,7 @@ void CallWindowFunction(u8 windowId, void ( *func)(u8, u8, u8, u8, u8, u8))
     func(window.bg, window.tilemapLeft, window.tilemapTop, window.width, window.height, window.paletteNum);
 }
 
-bool8 SetWindowAttribute(u8 windowId, u8 attributeId, u32 value)
+bool8 SetWindowAttribute(u8 windowId, u8 attributeId, uintptr_t value)
 {
     switch (attributeId)
     {
@@ -555,7 +555,7 @@ bool8 SetWindowAttribute(u8 windowId, u8 attributeId, u32 value)
     }
 }
 
-u32 GetWindowAttribute(u8 windowId, u8 attributeId)
+uintptr_t GetWindowAttribute(u8 windowId, u8 attributeId)
 {
     switch (attributeId)
     {
@@ -574,7 +574,7 @@ u32 GetWindowAttribute(u8 windowId, u8 attributeId)
     case WINDOW_BASE_BLOCK:
         return gWindows[windowId].window.baseBlock;
     case WINDOW_TILE_DATA:
-        return (u32)(gWindows[windowId].tileData);
+        return (uintptr_t)(gWindows[windowId].tileData);
     default:
         return 0;
     }

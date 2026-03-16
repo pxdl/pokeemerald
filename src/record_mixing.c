@@ -18,6 +18,7 @@
 #include "secret_base.h"
 #include "mauville_old_man.h"
 #include "sound.h"
+#include "util.h"
 #include "constants/songs.h"
 #include "menu.h"
 #include "overworld.h"
@@ -108,8 +109,6 @@ static void Task_MixingRecordsRecv(u8);
 static void Task_SendPacket(u8);
 static void Task_CopyReceiveBuffer(u8);
 static void Task_SendPacket_SwitchToReceive(u8);
-static void *LoadPtrFromTaskData(const u16 *);
-static void StorePtrInTaskData(void *, u16 *);
 static u8 GetMultiplayerId_(void);
 static void *GetPlayerRecvBuffer(u8);
 static void ReceiveOldManData(OldMan *, size_t, u8);
@@ -460,20 +459,20 @@ static void Task_MixingRecordsRecv(u8 taskId)
             task->func = Task_SendPacket;
             if (Link_AnyPartnersPlayingRubyOrSapphire())
             {
-                StorePtrInTaskData(sSentRecord, &task->tSentRecord);
+                StorePtrInHalfwords(&task->tSentRecord, sSentRecord);
                 subTaskId = CreateTask(Task_CopyReceiveBuffer, 80);
                 task->tCopyTaskId = subTaskId;
                 gTasks[subTaskId].tParentTaskId = taskId;
-                StorePtrInTaskData(sReceivedRecords, &gTasks[subTaskId].tRecvRecords);
+                StorePtrInHalfwords(&gTasks[subTaskId].tRecvRecords, sReceivedRecords);
                 sRecordStructSize = sizeof(struct PlayerRecordRS);
             }
             else
             {
-                StorePtrInTaskData(sSentRecord, &task->tSentRecord);
+                StorePtrInHalfwords(&task->tSentRecord, sSentRecord);
                 subTaskId = CreateTask(Task_CopyReceiveBuffer, 80);
                 task->tCopyTaskId = subTaskId;
                 gTasks[subTaskId].tParentTaskId = taskId;
-                StorePtrInTaskData(sReceivedRecords, &gTasks[subTaskId].tRecvRecords);
+                StorePtrInHalfwords(&gTasks[subTaskId].tRecvRecords, sReceivedRecords);
                 sRecordStructSize = sizeof(struct PlayerRecordEmerald);
             }
         }
@@ -495,7 +494,7 @@ static void Task_SendPacket(u8 taskId)
     {
     case 0: // Copy record data chunk to send buffer
         {
-            void *recordData = LoadPtrFromTaskData(&task->tSentRecord) + task->tNumChunksSent * BUFFER_CHUNK_SIZE;
+            void *recordData = LoadPtrFromHalfwords(&task->tSentRecord) + task->tNumChunksSent * BUFFER_CHUNK_SIZE;
 
             memcpy(gBlockSendBuffer, recordData, BUFFER_CHUNK_SIZE);
             task->tState++;
@@ -537,7 +536,7 @@ static void Task_CopyReceiveBuffer(u8 taskId)
         {
             if ((status >> i) & 1)
             {
-                void *dest = LoadPtrFromTaskData(&task->tRecvRecords) + task->tNumChunksRecv(i) * BUFFER_CHUNK_SIZE + sRecordStructSize * i;
+                void *dest = LoadPtrFromHalfwords(&task->tRecvRecords) + task->tNumChunksRecv(i) * BUFFER_CHUNK_SIZE + sRecordStructSize * i;
                 void *src = GetPlayerRecvBuffer(i);
                 if ((task->tNumChunksRecv(i) + 1) * BUFFER_CHUNK_SIZE > sRecordStructSize)
                     memcpy(dest, src, sRecordStructSize - task->tNumChunksRecv(i) * BUFFER_CHUNK_SIZE);
@@ -580,16 +579,6 @@ static void Task_SendPacket_SwitchToReceive(u8 taskId)
     sReadyToReceive = TRUE;
 }
 
-static void *LoadPtrFromTaskData(const u16 *asShort)
-{
-    return (void *)(asShort[0] | (asShort[1] << 16));
-}
-
-static void StorePtrInTaskData(void *records, u16 *asShort)
-{
-    asShort[0] = (u32)records;
-    asShort[1] = ((u32)records >> 16);
-}
 
 static u8 GetMultiplayerId_(void)
 {

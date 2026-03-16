@@ -366,14 +366,14 @@ static void Cmd_createsprite(void)
     s16 subpriority;
 
     sBattleAnimScriptPtr++;
-    template = (const struct SpriteTemplate *)(T2_READ_32(sBattleAnimScriptPtr));
-    sBattleAnimScriptPtr += 4;
+    template = (const struct SpriteTemplate *)T2_READ_PTR(sBattleAnimScriptPtr);
+    sBattleAnimScriptPtr += SCRIPT_PTR_SIZE;
 
     argVar = sBattleAnimScriptPtr[0];
     sBattleAnimScriptPtr++;
 
-    argsCount = sBattleAnimScriptPtr[0];
-    sBattleAnimScriptPtr++;
+    argsCount = T1_READ_32(sBattleAnimScriptPtr) / 2; /* macro emits byte count as .int */
+    sBattleAnimScriptPtr += 4;
     for (i = 0; i < argsCount; i++)
     {
         gBattleAnimArgs[i] = T1_READ_16(sBattleAnimScriptPtr);
@@ -421,14 +421,14 @@ static void Cmd_createvisualtask(void)
 
     sBattleAnimScriptPtr++;
 
-    taskFunc = (TaskFunc)T2_READ_32(sBattleAnimScriptPtr);
-    sBattleAnimScriptPtr += 4;
+    taskFunc = (TaskFunc)T2_READ_PTR(sBattleAnimScriptPtr);
+    sBattleAnimScriptPtr += SCRIPT_PTR_SIZE;
 
     taskPriority = sBattleAnimScriptPtr[0];
     sBattleAnimScriptPtr++;
 
-    numArgs = sBattleAnimScriptPtr[0];
-    sBattleAnimScriptPtr++;
+    numArgs = T1_READ_32(sBattleAnimScriptPtr) / 2; /* macro emits byte count as .int */
+    sBattleAnimScriptPtr += 4;
 
     for (i = 0; i < numArgs; i++)
     {
@@ -1043,7 +1043,7 @@ static void Cmd_blendoff(void)
 static void Cmd_call(void)
 {
     sBattleAnimScriptPtr++;
-    sBattleAnimScriptRetAddr = sBattleAnimScriptPtr + 4;
+    sBattleAnimScriptRetAddr = sBattleAnimScriptPtr + SCRIPT_PTR_SIZE;
     sBattleAnimScriptPtr = T2_READ_PTR(sBattleAnimScriptPtr);
 }
 
@@ -1074,7 +1074,7 @@ static void Cmd_choosetwoturnanim(void)
 {
     sBattleAnimScriptPtr++;
     if (gAnimMoveTurn & 1)
-        sBattleAnimScriptPtr += 4;
+        sBattleAnimScriptPtr += SCRIPT_PTR_SIZE;
     sBattleAnimScriptPtr = T2_READ_PTR(sBattleAnimScriptPtr);
 }
 
@@ -1088,7 +1088,7 @@ static void Cmd_jumpifmoveturn(void)
     if (toCheck == gAnimMoveTurn)
         sBattleAnimScriptPtr = T2_READ_PTR(sBattleAnimScriptPtr);
     else
-        sBattleAnimScriptPtr += 4;
+        sBattleAnimScriptPtr += SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_goto(void)
@@ -1618,10 +1618,10 @@ static void Cmd_createsoundtask(void)
     s32 i;
 
     sBattleAnimScriptPtr++;
-    func = (TaskFunc)T2_READ_32(sBattleAnimScriptPtr);
+    func = (TaskFunc)T2_READ_PTR(sBattleAnimScriptPtr);
+    sBattleAnimScriptPtr += SCRIPT_PTR_SIZE;
+    numArgs = T1_READ_32(sBattleAnimScriptPtr) / 2; /* macro emits byte count as .int */
     sBattleAnimScriptPtr += 4;
-    numArgs = sBattleAnimScriptPtr[0];
-    sBattleAnimScriptPtr++;
     for (i = 0; i < numArgs; i++)
     {
         gBattleAnimArgs[i] = T1_READ_16(sBattleAnimScriptPtr);
@@ -1672,7 +1672,7 @@ static void Cmd_jumpargeq(void)
     if (valueToCheck == gBattleAnimArgs[argId])
         sBattleAnimScriptPtr = T2_READ_PTR(sBattleAnimScriptPtr + 3);
     else
-        sBattleAnimScriptPtr += 7;
+        sBattleAnimScriptPtr += 3 + SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_jumpifcontest(void)
@@ -1681,7 +1681,7 @@ static void Cmd_jumpifcontest(void)
     if (IsContest())
         sBattleAnimScriptPtr = T2_READ_PTR(sBattleAnimScriptPtr);
     else
-        sBattleAnimScriptPtr += 4;
+        sBattleAnimScriptPtr += SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_splitbgprio(void)

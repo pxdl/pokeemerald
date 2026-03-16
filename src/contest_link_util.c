@@ -28,6 +28,8 @@ static void Task_LinkContest_CommunicateAIMonsEm(u8);
 static void Task_LinkContest_CalculateRound1Em(u8);
 static void Task_LinkContest_CalculateTurnOrderEm(u8);
 
+// NOTE: data[12]-data[15] are reserved for SetTaskFuncWithFollowupFunc on 64-bit.
+// Link standby state uses data[10] to avoid collision.
 #define tCategory data[9]
 
 void Task_LinkContest_StartCommunicationEm(u8 taskId)
@@ -152,14 +154,14 @@ static void Task_LinkContest_CommunicateMonsEm(u8 taskId)
 {
     int i;
 
-    if (!LinkContest_TryLinkStandby(&gTasks[taskId].data[12]))
+    if (!LinkContest_TryLinkStandby(&gTasks[taskId].data[10]))
         return;
 
     switch (gTasks[taskId].data[0])
     {
     default:
         gTasks[taskId].data[0] = 0;
-        gTasks[taskId].data[12] = 0;
+        gTasks[taskId].data[10] = 0;
         SwitchTaskToFollowupFunc(taskId);
         break;
     case 0:
@@ -186,14 +188,14 @@ static void Task_LinkContest_CommunicateMonsEm(u8 taskId)
 
 static void Task_LinkContest_CommunicateRngEm(u8 taskId)
 {
-    if (!LinkContest_TryLinkStandby(&gTasks[taskId].data[12]))
+    if (!LinkContest_TryLinkStandby(&gTasks[taskId].data[10]))
         return;
 
     switch (gTasks[taskId].data[0])
     {
     default:
         gTasks[taskId].data[0] = 0;
-        gTasks[taskId].data[12] = 0;
+        gTasks[taskId].data[10] = 0;
         SwitchTaskToFollowupFunc(taskId);
         break;
     case 0:
@@ -230,14 +232,14 @@ static void Task_LinkContest_CommunicateLeaderIdsEm(u8 taskId)
     u16 data[CONTESTANT_COUNT];
     u16 leaderId;
 
-    if (!LinkContest_TryLinkStandby(&gTasks[taskId].data[12]))
+    if (!LinkContest_TryLinkStandby(&gTasks[taskId].data[10]))
         return;
 
     switch (gTasks[taskId].data[0])
     {
     default:
         gTasks[taskId].data[0] = 0;
-        gTasks[taskId].data[12] = 0;
+        gTasks[taskId].data[10] = 0;
         SwitchTaskToFollowupFunc(taskId);
         break;
     case 0:
@@ -269,14 +271,14 @@ static void Task_LinkContest_CommunicateCategoryEm(u8 taskId)
     u16 data[CONTESTANT_COUNT];
     u16 category;
 
-    if (!LinkContest_TryLinkStandby(&gTasks[taskId].data[12]))
+    if (!LinkContest_TryLinkStandby(&gTasks[taskId].data[10]))
         return;
 
     switch (gTasks[taskId].data[0])
     {
     default:
         gTasks[taskId].data[0] = 0;
-        gTasks[taskId].data[12] = 0;
+        gTasks[taskId].data[10] = 0;
         SwitchTaskToFollowupFunc(taskId);
         break;
     case 0:
@@ -306,14 +308,14 @@ static void Task_LinkContest_CommunicateAIMonsEm(u8 taskId)
 {
     int i;
 
-    if (!LinkContest_TryLinkStandby(&gTasks[taskId].data[12]))
+    if (!LinkContest_TryLinkStandby(&gTasks[taskId].data[10]))
         return;
 
     switch (gTasks[taskId].data[0])
     {
     default:
         gTasks[taskId].data[0] = 0;
-        gTasks[taskId].data[12] = 0;
+        gTasks[taskId].data[10] = 0;
         SwitchTaskToFollowupFunc(taskId);
         break;
     case 0:

@@ -663,9 +663,10 @@ void VBlankCB_BagMenuRun(void)
 #define tNeverRead         data[3]
 #define tItemCount         data[8]
 #define tMsgWindowId       data[10]
-#define tPocketSwitchDir   data[11]
-#define tPocketSwitchTimer data[12]
-#define tPocketSwitchState data[13]
+// NOTE: data[12]-data[15] are reserved for SetTaskFuncWithFollowupFunc on 64-bit.
+#define tPocketSwitchDir   data[4]
+#define tPocketSwitchTimer data[5]
+#define tPocketSwitchState data[6]
 
 static void CB2_Bag(void)
 {

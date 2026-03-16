@@ -56,6 +56,7 @@ struct WaveData
 #define TONEDATA_P_S_PAN    0xc0
 #define TONEDATA_P_S_PAM    TONEDATA_P_S_PAN
 
+#pragma pack(push, 4)
 struct ToneData
 {
     u8 type;
@@ -63,11 +64,12 @@ struct ToneData
     u8 length; // sound length (compatible sound)
     u8 pan_sweep; // pan or sweep (compatible sound ch. 1)
     struct WaveData *wav;
-    u8 attack;
-    u8 decay;
-    u8 sustain;
-    u8 release;
+    union {
+        struct { u8 attack; u8 decay; u8 sustain; u8 release; };
+        u8 *keySplitTable; // pointer makes union 8 bytes on 64-bit
+    };
 };
+#pragma pack(pop)
 
 #define SOUND_CHANNEL_SF_START       0x80
 #define SOUND_CHANNEL_SF_STOP        0x40
@@ -215,13 +217,18 @@ struct SoundInfo
     MPlayFunc *MPlayJumpTable;
     PlyNoteFunc plynote;
     ExtVolPitFunc ExtVolPit;
-    u8 gap2[16];
+#ifdef PTR64
+    u8 gap2[32]; // 4 reserved pointer slots: 4 * 8 bytes on 64-bit
+#else
+    u8 gap2[16]; // 4 reserved pointer slots: 4 * 4 bytes on 32-bit
+#endif
     struct SoundChannel chans[MAX_DIRECTSOUND_CHANNELS];
     float pcmBuffer[PCM_DMA_BUF_SIZE * 2];
 };
 
 struct SongHeader
 {
+#pragma pack(push, 4)
     u8 trackCount;
     u8 blockCount;
     u8 priority;
@@ -229,7 +236,9 @@ struct SongHeader
     struct ToneData *tone;
     u8 *part[1];
 };
+#pragma pack(pop)
 
+#pragma pack(push, 4)
 struct PokemonCrySong
 {
     u8 trackCount;
@@ -239,11 +248,11 @@ struct PokemonCrySong
     struct ToneData *tone;
     u8 *part[2];
     u8 gap;
-    u8 part0; // 0x11
-    u8 tuneValue; // 0x12
-    u8 gotoCmd; // 0x13
-    u32 gotoTarget; // 0x14
-    u8 part1; // 0x18
+    u8 part0;
+    u8 tuneValue;
+    u8 gotoCmd;
+    uintptr_t gotoTarget; // pointer-sized for 64-bit GOTO address
+    u8 part1;
     u8 tuneValue2; // 0x19
     u8 cont[2]; // 0x1A
     u8 volCmd; // 0x1C
@@ -261,6 +270,7 @@ struct PokemonCrySong
     u16 unkCmd0CParam; // 0x2E
     u8 end[2]; // 0x30
 };
+#pragma pack(pop)
 
 #define MPT_FLG_VOLSET 0x01
 #define MPT_FLG_VOLCHG 0x03

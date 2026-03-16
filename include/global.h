@@ -35,8 +35,8 @@
 #define asm __asm__
 #endif
 
-/// IDE support
-#if defined(__APPLE__) || defined(__CYGWIN__) || defined(__INTELLISENSE__)
+/// IDE support (not active during actual PORTABLE builds)
+#if (defined(__APPLE__) || defined(__CYGWIN__) || defined(__INTELLISENSE__)) && !defined(PORTABLE)
 // We define these when using certain IDEs to fool preproc
 #define _(x)        {x}
 #define __(x)       {x}
@@ -130,13 +130,34 @@ int strcmp(const char *, const char*);
 #define T1_READ_8(ptr)  ((ptr)[0])
 #define T1_READ_16(ptr) ((ptr)[0] | ((ptr)[1] << 8))
 #define T1_READ_32(ptr) ((ptr)[0] | ((ptr)[1] << 8) | ((ptr)[2] << 16) | ((ptr)[3] << 24))
-#define T1_READ_PTR(ptr) (u8 *) T1_READ_32(ptr)
 
 // T2_READ_8 is a duplicate to remain consistent with each group.
 #define T2_READ_8(ptr)  ((ptr)[0])
 #define T2_READ_16(ptr) ((ptr)[0] + ((ptr)[1] << 8))
 #define T2_READ_32(ptr) ((ptr)[0] + ((ptr)[1] << 8) + ((ptr)[2] << 16) + ((ptr)[3] << 24))
+
+// Pointer-width-aware reading macros for script bytecode.
+// On 64-bit platforms, pointers are 8 bytes in the bytecode stream.
+#include <stdint.h>
+#define SCRIPT_PTR_SIZE ((int)sizeof(void *))
+
+#if UINTPTR_MAX > 0xFFFFFFFFUL
+// 64-bit: read 8 bytes as a pointer
+#define T1_READ_PTR(ptr) (u8 *)( \
+    ((uintptr_t)(ptr)[0])       | ((uintptr_t)(ptr)[1] << 8)  | \
+    ((uintptr_t)(ptr)[2] << 16) | ((uintptr_t)(ptr)[3] << 24) | \
+    ((uintptr_t)(ptr)[4] << 32) | ((uintptr_t)(ptr)[5] << 40) | \
+    ((uintptr_t)(ptr)[6] << 48) | ((uintptr_t)(ptr)[7] << 56) )
+#define T2_READ_PTR(ptr) (void *)( \
+    ((uintptr_t)(ptr)[0])       + ((uintptr_t)(ptr)[1] << 8)  + \
+    ((uintptr_t)(ptr)[2] << 16) + ((uintptr_t)(ptr)[3] << 24) + \
+    ((uintptr_t)(ptr)[4] << 32) + ((uintptr_t)(ptr)[5] << 40) + \
+    ((uintptr_t)(ptr)[6] << 48) + ((uintptr_t)(ptr)[7] << 56) )
+#else
+// 32-bit: read 4 bytes as a pointer (original behavior)
+#define T1_READ_PTR(ptr) (u8 *) T1_READ_32(ptr)
 #define T2_READ_PTR(ptr) (void *) T2_READ_32(ptr)
+#endif
 
 #define PACK(data, shift, mask)   ( ((data) << (shift)) & (mask) )
 #define UNPACK(data, shift, mask) ( ((data) & (mask)) >> (shift) )

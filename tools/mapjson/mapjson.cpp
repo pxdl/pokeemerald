@@ -203,8 +203,8 @@ string generate_map_connections_text(Json map_data) {
     }
 
     text << "\n" << mapName << "_MapConnections:\n"
-         << "\t.4byte " << map_data["connections"].array_items().size() << "\n"
-         << "\t.4byte " << mapName << "_MapConnectionsList\n\n";
+         << "\tmap_connections " << map_data["connections"].array_items().size()
+         << ", " << mapName << "_MapConnectionsList\n\n";
 
     return text.str();
 }

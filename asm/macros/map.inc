@@ -9,14 +9,14 @@
 	/* Defines a map script. 'type' is any MAP_SCRIPT_* constant (see include/constants/map_scripts.h)*/
 	.macro map_script type:req, script:req
 	.byte \type
-	.int \script
+	emit_ptr \script
 	.endm
 
 	/* Defines an entry in a map script table (for either ON_WARP_INTO_MAP_TABLE or ON_FRAME_TABLE)*/
 	.macro map_script_2 var:req, compare:req, script:req
 	.short \var
 	.short \compare
-	.int \script
+	emit_ptr \script
 	.endm
 
 	/* Defines an object event template for map data, to be used by a normal object. Mirrors the struct layout of ObjectEventTemplate in include/global.fieldmap.h*/
@@ -32,9 +32,13 @@
 	.space 1  /* Padding*/
 	.short \trainer_type
 	.short \sight_radius_tree_etc
-	.int \script
+	emit_ptr \script
 	.short \event_flag
+	.ifdef PTR64
+	.space 6  /* Padding to match sizeof(ObjectEventTemplate)=32 on 64-bit */
+	.else
 	.space 2  /* Padding*/
+	.endif
 	inc _num_npcs
 	.endm
 
@@ -50,7 +54,11 @@
 	.space 3  /* Padding*/
 	.2byte \target_map_id & 0xFF  /* map num*/
 	.2byte \target_map_id >> 8    /* map group*/
-	.space 8  /* Padding*/
+	.ifdef PTR64
+	.space 16  /* script(8) + flagId(2) + pad(6) = sizeof(ObjectEventTemplate)=32 on 64-bit */
+	.else
+	.space 8  /* script(4) + flagId(2) + pad(2) */
+	.endif
 	inc _num_npcs
 	.endm
 
@@ -71,8 +79,12 @@
 	.space 1  /* Padding*/
 	.2byte \var
 	.2byte \varValue
+	.ifdef PTR64
+	.space 6  /* Padding to align pointer to 8 bytes */
+	.else
 	.space 2  /* Padding*/
-	.4byte \script
+	.endif
+	emit_ptr \script
 	inc _num_traps
 	.endm
 
@@ -90,7 +102,7 @@
 	.byte \kind
 	.space 2  /* Padding*/
 	.if \kind != BG_EVENT_HIDDEN_ITEM
-		.int \arg6
+		emit_ptr \arg6
 	.else
 		.short \arg6
 		.short \arg7
@@ -116,7 +128,13 @@
 	/* Defines the table of event data for a map. Mirrors the struct layout of MapEvents in include/global.fieldmap.h*/
 	.macro map_events npcs:req, warps:req, traps:req, signs:req
 	.byte _num_npcs, _num_warps, _num_traps, _num_signs
-	.int \npcs, \warps, \traps, \signs
+	.ifdef PTR64
+	.space 4  /* C struct padding: align pointer to offset 8 from struct start */
+	.endif
+	emit_ptr \npcs
+	emit_ptr \warps
+	emit_ptr \traps
+	emit_ptr \signs
 	reset_map_events
 	.endm
 
@@ -148,6 +166,15 @@
 	.int \offset
 	map \map
 	.space 2  /* Padding*/
+	.endm
+
+	/* Defines the MapConnections struct. Mirrors struct MapConnections in include/global.fieldmap.h */
+	.macro map_connections count:req, list:req
+	.int \count
+	.ifdef PTR64
+	.space 4  /* C struct padding before pointer on 64-bit */
+	.endif
+	emit_ptr \list
 	.endm
 
 	/* Defines the flags for a map header. Mirrors the layout of the bitfield in struct MapHeader in include/global.fieldmap.h*/

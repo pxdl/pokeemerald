@@ -657,8 +657,8 @@ static void SpriteCB_BallThrow_Shake(struct Sprite *sprite)
 #define tCryTaskWantedCry       data[2]
 #define tCryTaskBattler         data[3]
 #define tCryTaskMonSpriteId     data[4]
-#define tCryTaskMonPtr1         data[5]
-#define tCryTaskMonPtr2         data[6]
+// Mon pointer stored via SetPtrTaskArg at slot 5
+// Uses data[5]-data[6] on 32-bit, data[5]-data[8] on 64-bit
 #define tCryTaskFrames          data[10]
 #define tCryTaskState           data[15]
 
@@ -669,11 +669,7 @@ static void Task_PlayCryWhenReleasedFromBall(u8 taskId)
     u16 species = gTasks[taskId].tCryTaskSpecies;
     u8 battler = gTasks[taskId].tCryTaskBattler;
     u8 monSpriteId = gTasks[taskId].tCryTaskMonSpriteId;
-#ifndef PORTABLE
-    struct Pokemon *mon = (void *)(u32)((gTasks[taskId].tCryTaskMonPtr1 << 16) | (u16)(gTasks[taskId].tCryTaskMonPtr2));
-#else
-    struct Pokemon *mon = (void *)(u32)(((u16)gTasks[taskId].tCryTaskMonPtr1 << 16) | (u16)(gTasks[taskId].tCryTaskMonPtr2));
-#endif
+    struct Pokemon *mon = (struct Pokemon *)GetPtrTaskArg(taskId, 5);
 
     switch (gTasks[taskId].tCryTaskState)
     {
@@ -811,8 +807,7 @@ static void SpriteCB_ReleaseMonFromBall(struct Sprite *sprite)
         gTasks[taskId].tCryTaskWantedCry = wantedCryCase;
         gTasks[taskId].tCryTaskBattler = battler;
         gTasks[taskId].tCryTaskMonSpriteId = gBattlerSpriteIds[sprite->sBattler];
-        gTasks[taskId].tCryTaskMonPtr1 = (u32)(mon) >> 16;
-        gTasks[taskId].tCryTaskMonPtr2 = (u32)(mon);
+        SetPtrTaskArg(taskId, 5, (uintptr_t)mon);
         gTasks[taskId].tCryTaskState = 0;
     }
 

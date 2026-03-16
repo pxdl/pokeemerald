@@ -1,13 +1,19 @@
+.ifndef __SPECIALS_INC_GUARD
+.set __SPECIALS_INC_GUARD, 1
+
 .macro def_special ptr
-.global SPECIAL_\ptr
 .set SPECIAL_\ptr, __special__
 .set __special__, __special__ + 1
-	.int \ptr
+.ifdef __ALLOCATE_SPECIALS
+	emit_ptr \ptr
+.endif
 	.endm
 
 .set __special__, 0
+.ifdef __ALLOCATE_SPECIALS
 		.align 2
 gSpecials::
+.endif
 	def_special HealPlayerParty
 	def_special SetCableClubWarp
 	def_special DoCableClubWarp
@@ -535,3 +541,7 @@ gSpecials::
 	def_special RemoveRecordsWindow
 	def_special CloseDeptStoreElevatorWindow
 	def_special TrySetBattleTowerLinkType
+.ifdef __ALLOCATE_SPECIALS
+gSpecialsEnd::
+.endif
+.endif

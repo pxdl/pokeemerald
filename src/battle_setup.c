@@ -58,10 +58,10 @@ enum {
 enum {
     TRAINER_PARAM_LOAD_VAL_8BIT,
     TRAINER_PARAM_LOAD_VAL_16BIT,
-    TRAINER_PARAM_LOAD_VAL_32BIT,
+    TRAINER_PARAM_LOAD_PTR,
     TRAINER_PARAM_CLEAR_VAL_8BIT,
     TRAINER_PARAM_CLEAR_VAL_16BIT,
-    TRAINER_PARAM_CLEAR_VAL_32BIT,
+    TRAINER_PARAM_CLEAR_PTR,
     TRAINER_PARAM_LOAD_SCRIPT_RET_ADDR,
 };
 
@@ -164,11 +164,11 @@ static const struct TrainerBattleParameter sOrdinaryBattleParams[] =
     {&sTrainerBattleMode,           TRAINER_PARAM_LOAD_VAL_8BIT},
     {&gTrainerBattleOpponent_A,     TRAINER_PARAM_LOAD_VAL_16BIT},
     {&sTrainerObjectEventLocalId,   TRAINER_PARAM_LOAD_VAL_16BIT},
-    {&sTrainerAIntroSpeech,         TRAINER_PARAM_LOAD_VAL_32BIT},
-    {&sTrainerADefeatSpeech,        TRAINER_PARAM_LOAD_VAL_32BIT},
-    {&sTrainerVictorySpeech,        TRAINER_PARAM_CLEAR_VAL_32BIT},
-    {&sTrainerCannotBattleSpeech,   TRAINER_PARAM_CLEAR_VAL_32BIT},
-    {&sTrainerABattleScriptRetAddr, TRAINER_PARAM_CLEAR_VAL_32BIT},
+    {&sTrainerAIntroSpeech,         TRAINER_PARAM_LOAD_PTR},
+    {&sTrainerADefeatSpeech,        TRAINER_PARAM_LOAD_PTR},
+    {&sTrainerVictorySpeech,        TRAINER_PARAM_CLEAR_PTR},
+    {&sTrainerCannotBattleSpeech,   TRAINER_PARAM_CLEAR_PTR},
+    {&sTrainerABattleScriptRetAddr, TRAINER_PARAM_CLEAR_PTR},
     {&sTrainerBattleEndScript,      TRAINER_PARAM_LOAD_SCRIPT_RET_ADDR},
 };
 
@@ -177,11 +177,11 @@ static const struct TrainerBattleParameter sContinueScriptBattleParams[] =
     {&sTrainerBattleMode,           TRAINER_PARAM_LOAD_VAL_8BIT},
     {&gTrainerBattleOpponent_A,     TRAINER_PARAM_LOAD_VAL_16BIT},
     {&sTrainerObjectEventLocalId,   TRAINER_PARAM_LOAD_VAL_16BIT},
-    {&sTrainerAIntroSpeech,         TRAINER_PARAM_LOAD_VAL_32BIT},
-    {&sTrainerADefeatSpeech,        TRAINER_PARAM_LOAD_VAL_32BIT},
-    {&sTrainerVictorySpeech,        TRAINER_PARAM_CLEAR_VAL_32BIT},
-    {&sTrainerCannotBattleSpeech,   TRAINER_PARAM_CLEAR_VAL_32BIT},
-    {&sTrainerABattleScriptRetAddr, TRAINER_PARAM_LOAD_VAL_32BIT},
+    {&sTrainerAIntroSpeech,         TRAINER_PARAM_LOAD_PTR},
+    {&sTrainerADefeatSpeech,        TRAINER_PARAM_LOAD_PTR},
+    {&sTrainerVictorySpeech,        TRAINER_PARAM_CLEAR_PTR},
+    {&sTrainerCannotBattleSpeech,   TRAINER_PARAM_CLEAR_PTR},
+    {&sTrainerABattleScriptRetAddr, TRAINER_PARAM_LOAD_PTR},
     {&sTrainerBattleEndScript,      TRAINER_PARAM_LOAD_SCRIPT_RET_ADDR},
 };
 
@@ -190,11 +190,11 @@ static const struct TrainerBattleParameter sDoubleBattleParams[] =
     {&sTrainerBattleMode,           TRAINER_PARAM_LOAD_VAL_8BIT},
     {&gTrainerBattleOpponent_A,     TRAINER_PARAM_LOAD_VAL_16BIT},
     {&sTrainerObjectEventLocalId,   TRAINER_PARAM_LOAD_VAL_16BIT},
-    {&sTrainerAIntroSpeech,         TRAINER_PARAM_LOAD_VAL_32BIT},
-    {&sTrainerADefeatSpeech,        TRAINER_PARAM_LOAD_VAL_32BIT},
-    {&sTrainerVictorySpeech,        TRAINER_PARAM_CLEAR_VAL_32BIT},
-    {&sTrainerCannotBattleSpeech,   TRAINER_PARAM_LOAD_VAL_32BIT},
-    {&sTrainerABattleScriptRetAddr, TRAINER_PARAM_CLEAR_VAL_32BIT},
+    {&sTrainerAIntroSpeech,         TRAINER_PARAM_LOAD_PTR},
+    {&sTrainerADefeatSpeech,        TRAINER_PARAM_LOAD_PTR},
+    {&sTrainerVictorySpeech,        TRAINER_PARAM_CLEAR_PTR},
+    {&sTrainerCannotBattleSpeech,   TRAINER_PARAM_LOAD_PTR},
+    {&sTrainerABattleScriptRetAddr, TRAINER_PARAM_CLEAR_PTR},
     {&sTrainerBattleEndScript,      TRAINER_PARAM_LOAD_SCRIPT_RET_ADDR},
 };
 
@@ -203,11 +203,11 @@ static const struct TrainerBattleParameter sOrdinaryNoIntroBattleParams[] =
     {&sTrainerBattleMode,           TRAINER_PARAM_LOAD_VAL_8BIT},
     {&gTrainerBattleOpponent_A,     TRAINER_PARAM_LOAD_VAL_16BIT},
     {&sTrainerObjectEventLocalId,   TRAINER_PARAM_LOAD_VAL_16BIT},
-    {&sTrainerAIntroSpeech,         TRAINER_PARAM_CLEAR_VAL_32BIT},
-    {&sTrainerADefeatSpeech,        TRAINER_PARAM_LOAD_VAL_32BIT},
-    {&sTrainerVictorySpeech,        TRAINER_PARAM_CLEAR_VAL_32BIT},
-    {&sTrainerCannotBattleSpeech,   TRAINER_PARAM_CLEAR_VAL_32BIT},
-    {&sTrainerABattleScriptRetAddr, TRAINER_PARAM_CLEAR_VAL_32BIT},
+    {&sTrainerAIntroSpeech,         TRAINER_PARAM_CLEAR_PTR},
+    {&sTrainerADefeatSpeech,        TRAINER_PARAM_LOAD_PTR},
+    {&sTrainerVictorySpeech,        TRAINER_PARAM_CLEAR_PTR},
+    {&sTrainerCannotBattleSpeech,   TRAINER_PARAM_CLEAR_PTR},
+    {&sTrainerABattleScriptRetAddr, TRAINER_PARAM_CLEAR_PTR},
     {&sTrainerBattleEndScript,      TRAINER_PARAM_LOAD_SCRIPT_RET_ADDR},
 };
 
@@ -216,11 +216,11 @@ static const struct TrainerBattleParameter sContinueScriptDoubleBattleParams[] =
     {&sTrainerBattleMode,           TRAINER_PARAM_LOAD_VAL_8BIT},
     {&gTrainerBattleOpponent_A,     TRAINER_PARAM_LOAD_VAL_16BIT},
     {&sTrainerObjectEventLocalId,   TRAINER_PARAM_LOAD_VAL_16BIT},
-    {&sTrainerAIntroSpeech,         TRAINER_PARAM_LOAD_VAL_32BIT},
-    {&sTrainerADefeatSpeech,        TRAINER_PARAM_LOAD_VAL_32BIT},
-    {&sTrainerVictorySpeech,        TRAINER_PARAM_CLEAR_VAL_32BIT},
-    {&sTrainerCannotBattleSpeech,   TRAINER_PARAM_LOAD_VAL_32BIT},
-    {&sTrainerABattleScriptRetAddr, TRAINER_PARAM_LOAD_VAL_32BIT},
+    {&sTrainerAIntroSpeech,         TRAINER_PARAM_LOAD_PTR},
+    {&sTrainerADefeatSpeech,        TRAINER_PARAM_LOAD_PTR},
+    {&sTrainerVictorySpeech,        TRAINER_PARAM_CLEAR_PTR},
+    {&sTrainerCannotBattleSpeech,   TRAINER_PARAM_LOAD_PTR},
+    {&sTrainerABattleScriptRetAddr, TRAINER_PARAM_LOAD_PTR},
     {&sTrainerBattleEndScript,      TRAINER_PARAM_LOAD_SCRIPT_RET_ADDR},
 };
 
@@ -229,11 +229,11 @@ static const struct TrainerBattleParameter sTrainerBOrdinaryBattleParams[] =
     {&sTrainerBattleMode,           TRAINER_PARAM_LOAD_VAL_8BIT},
     {&gTrainerBattleOpponent_B,     TRAINER_PARAM_LOAD_VAL_16BIT},
     {&sTrainerObjectEventLocalId,   TRAINER_PARAM_LOAD_VAL_16BIT},
-    {&sTrainerBIntroSpeech,         TRAINER_PARAM_LOAD_VAL_32BIT},
-    {&sTrainerBDefeatSpeech,        TRAINER_PARAM_LOAD_VAL_32BIT},
-    {&sTrainerVictorySpeech,        TRAINER_PARAM_CLEAR_VAL_32BIT},
-    {&sTrainerCannotBattleSpeech,   TRAINER_PARAM_CLEAR_VAL_32BIT},
-    {&sTrainerBBattleScriptRetAddr, TRAINER_PARAM_CLEAR_VAL_32BIT},
+    {&sTrainerBIntroSpeech,         TRAINER_PARAM_LOAD_PTR},
+    {&sTrainerBDefeatSpeech,        TRAINER_PARAM_LOAD_PTR},
+    {&sTrainerVictorySpeech,        TRAINER_PARAM_CLEAR_PTR},
+    {&sTrainerCannotBattleSpeech,   TRAINER_PARAM_CLEAR_PTR},
+    {&sTrainerBBattleScriptRetAddr, TRAINER_PARAM_CLEAR_PTR},
     {&sTrainerBattleEndScript,      TRAINER_PARAM_LOAD_SCRIPT_RET_ADDR},
 };
 
@@ -242,11 +242,11 @@ static const struct TrainerBattleParameter sTrainerBContinueScriptBattleParams[]
     {&sTrainerBattleMode,           TRAINER_PARAM_LOAD_VAL_8BIT},
     {&gTrainerBattleOpponent_B,     TRAINER_PARAM_LOAD_VAL_16BIT},
     {&sTrainerObjectEventLocalId,   TRAINER_PARAM_LOAD_VAL_16BIT},
-    {&sTrainerBIntroSpeech,         TRAINER_PARAM_LOAD_VAL_32BIT},
-    {&sTrainerBDefeatSpeech,        TRAINER_PARAM_LOAD_VAL_32BIT},
-    {&sTrainerVictorySpeech,        TRAINER_PARAM_CLEAR_VAL_32BIT},
-    {&sTrainerCannotBattleSpeech,   TRAINER_PARAM_CLEAR_VAL_32BIT},
-    {&sTrainerBBattleScriptRetAddr, TRAINER_PARAM_LOAD_VAL_32BIT},
+    {&sTrainerBIntroSpeech,         TRAINER_PARAM_LOAD_PTR},
+    {&sTrainerBDefeatSpeech,        TRAINER_PARAM_LOAD_PTR},
+    {&sTrainerVictorySpeech,        TRAINER_PARAM_CLEAR_PTR},
+    {&sTrainerCannotBattleSpeech,   TRAINER_PARAM_CLEAR_PTR},
+    {&sTrainerBBattleScriptRetAddr, TRAINER_PARAM_LOAD_PTR},
     {&sTrainerBattleEndScript,      TRAINER_PARAM_LOAD_SCRIPT_RET_ADDR},
 };
 
@@ -966,9 +966,14 @@ static void TryUpdateGymLeaderRematchFromTrainer(void)
 }
 
 // why not just use the macros? maybe its because they didnt want to uncast const every time?
-static u32 TrainerBattleLoadArg32(const u8 *ptr)
+static u32 UNUSED TrainerBattleLoadArg32(const u8 *ptr)
 {
     return T1_READ_32(ptr);
+}
+
+static const u8 *TrainerBattleLoadArgPtr(const u8 *ptr)
+{
+    return T1_READ_PTR(ptr);
 }
 
 static u16 TrainerBattleLoadArg16(const u8 *ptr)
@@ -1070,9 +1075,9 @@ static void TrainerBattleLoadArgs(const struct TrainerBattleParameter *specs, co
             SetU16(specs->varPtr, TrainerBattleLoadArg16(data));
             data += 2;
             break;
-        case TRAINER_PARAM_LOAD_VAL_32BIT:
-            SetU32(specs->varPtr, TrainerBattleLoadArg32(data));
-            data += 4;
+        case TRAINER_PARAM_LOAD_PTR:
+            SetPtr(specs->varPtr, TrainerBattleLoadArgPtr(data));
+            data += SCRIPT_PTR_SIZE;
             break;
         case TRAINER_PARAM_CLEAR_VAL_8BIT:
             SetU8(specs->varPtr, 0);
@@ -1080,8 +1085,8 @@ static void TrainerBattleLoadArgs(const struct TrainerBattleParameter *specs, co
         case TRAINER_PARAM_CLEAR_VAL_16BIT:
             SetU16(specs->varPtr, 0);
             break;
-        case TRAINER_PARAM_CLEAR_VAL_32BIT:
-            SetU32(specs->varPtr, 0);
+        case TRAINER_PARAM_CLEAR_PTR:
+            SetPtr(specs->varPtr, NULL);
             break;
         case TRAINER_PARAM_LOAD_SCRIPT_RET_ADDR:
             SetPtr(specs->varPtr, data);

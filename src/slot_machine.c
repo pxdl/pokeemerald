@@ -1109,14 +1109,15 @@ static void SlotMachine_VBlankCB(void)
     SetGpuReg(REG_OFFSET_WINOUT, sSlotMachine->winOut);
 }
 
-#define tMachineId    data[0]
-#define tExitCallback data[1]
+#define tMachineId          data[0]
+#define tExitCallbackIdx    1
 
 static void PlaySlotMachine_Internal(u8 machineId, MainCallback exitCallback)
 {
-    struct Task *task = &gTasks[CreateTask(SlotMachineDummyTask, 0xFF)];
+    u8 taskId = CreateTask(SlotMachineDummyTask, 0xFF);
+    struct Task *task = &gTasks[taskId];
     task->tMachineId = machineId;
-    StoreWordInTwoHalfwords(&task->tExitCallback, (intptr_t)exitCallback);
+    StorePtrInHalfwords(&task->data[tExitCallbackIdx], exitCallback);
 }
 
 // Extracts and assigns machineId and exit callback from task.
@@ -1124,7 +1125,7 @@ static void SlotMachine_InitFromTask(void)
 {
     struct Task *task = &gTasks[FindTaskIdByFunc(SlotMachineDummyTask)];
     sSlotMachine->machineId = task->tMachineId;
-    LoadWordFromTwoHalfwords((u16 *)&task->tExitCallback, (u32 *)&sSlotMachine->prevMainCb);
+    sSlotMachine->prevMainCb = (MainCallback)LoadPtrFromHalfwords(&task->data[tExitCallbackIdx]);
 }
 
 static void SlotMachineDummyTask(u8 taskId)
@@ -1132,7 +1133,7 @@ static void SlotMachineDummyTask(u8 taskId)
 }
 
 #undef tMachineId
-#undef tExitCallback
+#undef tExitCallbackIdx
 
 static void SlotMachineSetup_InitBgsWindows(void)
 {

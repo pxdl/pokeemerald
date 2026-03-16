@@ -30,6 +30,7 @@
 #include "sound.h"
 #include "sprite.h"
 #include "string_util.h"
+#include "task.h"
 #include "strings.h"
 #include "text_window.h"
 #include "tv.h"
@@ -410,23 +411,19 @@ static void Task_ShopMenu(u8 taskId)
 #define tItemCount  data[1]
 #define tItemId     data[5]
 #define tListTaskId data[7]
-#define tCallbackHi data[8]
-#define tCallbackLo data[9]
+// Callback pointer stored starting at data[8] using SetPtrTaskArg
+#define SHOP_CB_DATA_IDX 8
 
 static void Task_HandleShopMenuBuy(u8 taskId)
 {
-    s16 *data = gTasks[taskId].data;
-    tCallbackHi = (u32)CB2_InitBuyMenu >> 16;
-    tCallbackLo = (u32)CB2_InitBuyMenu;
+    SetPtrTaskArg(taskId, SHOP_CB_DATA_IDX, (uintptr_t)CB2_InitBuyMenu);
     gTasks[taskId].func = Task_GoToBuyOrSellMenu;
     FadeScreen(FADE_TO_BLACK, 0);
 }
 
 static void Task_HandleShopMenuSell(u8 taskId)
 {
-    s16 *data = gTasks[taskId].data;
-    tCallbackHi = (u32)CB2_GoToSellMenu >> 16;
-    tCallbackLo = (u32)CB2_GoToSellMenu;
+    SetPtrTaskArg(taskId, SHOP_CB_DATA_IDX, (uintptr_t)CB2_GoToSellMenu);
     gTasks[taskId].func = Task_GoToBuyOrSellMenu;
     FadeScreen(FADE_TO_BLACK, 0);
 }
@@ -451,11 +448,11 @@ static void Task_HandleShopMenuQuit(u8 taskId)
 
 static void Task_GoToBuyOrSellMenu(u8 taskId)
 {
-    s16 *data = gTasks[taskId].data;
     if (!gPaletteFade.active)
     {
+        MainCallback callback = (MainCallback)GetPtrTaskArg(taskId, SHOP_CB_DATA_IDX);
         DestroyTask(taskId);
-        SetMainCallback2((void *)((u16)tCallbackHi << 16 | (u16)tCallbackLo));
+        SetMainCallback2(callback);
     }
 }
 
@@ -1243,8 +1240,7 @@ static void RecordItemPurchase(u8 taskId)
 #undef tItemCount
 #undef tItemId
 #undef tListTaskId
-#undef tCallbackHi
-#undef tCallbackLo
+#undef SHOP_CB_DATA_IDX
 
 void CreatePokemartMenu(const u16 *itemsForSale)
 {

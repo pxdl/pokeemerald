@@ -14,22 +14,22 @@ keysplit piano, 36
 	split 0, 55
 	split 1, 70
 	split 2, 91
-	split 3, 108
+	split 3, 128
 
 keysplit strings, 36
 	split 0, 69
 	split 1, 81
-	split 2, 108
+	split 2, 128
 
 keysplit trumpet, 36
 	split 0, 66
 	split 1, 84
-	split 2, 108
+	split 2, 128
 
 keysplit tuba, 24
 	split 0, 42
-	split 1, 108
+	split 1, 128
 
 keysplit french_horn, 36
 	split 0, 66
-	split 1, 108
+	split 1, 128

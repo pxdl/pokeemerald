@@ -33,7 +33,7 @@ void *const gMPlayJumpTableTemplate[] =
     MP2K_event_fine,
     MP2K_event_fine,
     MP2K_event_port,
-    MP2K_event_fine,
+    ply_xcmd,
     MP2K_event_endtie,
     SampleFreqSet,
     TrackStop,

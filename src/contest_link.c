@@ -17,7 +17,8 @@ static void Task_LinkContest_InitFlags(u8);
 #define tLeaderIds(i)  data[(i) + 5]
 #define tCategory      data[9]
 #define tTimer         data[11]
-#define tStandbyState  data[12]
+// NOTE: data[12]-data[15] are reserved for SetTaskFuncWithFollowupFunc on 64-bit.
+#define tStandbyState  data[10]
 
 bool32 LinkContest_SendBlock(void *src, u16 size)
 {

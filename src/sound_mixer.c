@@ -95,7 +95,7 @@ void SampleMixer(struct SoundMixerState *mixer, u32 scanlineLimit, u16 samplesPe
     
     for (int i = 0; i < numChans; i++, chan++) {
         struct WaveData2 *wav = chan->wav;
-        
+
         if (scanlineLimit != 0) {
             uf16 vcount = REG_VCOUNT;
             if (vcount < VCOUNT_VBLANK) {

@@ -54,6 +54,18 @@
 
 extern const u8 *const gBattleScriptsForMoveEffects[];
 
+// Common instruction advance sizes for pointer-width-aware bytecode.
+// SCRIPT_PTR_SIZE is 4 on 32-bit and 8 on 64-bit.
+// Only pointer arguments (.int that holds an address) scale; integer .int args stay 4 bytes.
+#define CMD_ARGS_PTR           (1 + SCRIPT_PTR_SIZE)              // opcode + ptr: was 5
+#define CMD_ARGS_BYTE_PTR      (1 + 1 + SCRIPT_PTR_SIZE)          // opcode + byte + ptr: was 6
+#define CMD_ARGS_2BYTE_PTR     (1 + 2 + SCRIPT_PTR_SIZE)          // opcode + 2 bytes + ptr: was 7
+#define CMD_ARGS_HALFWORD_PTR  (1 + 2 + SCRIPT_PTR_SIZE)          // opcode + halfword + ptr: was 7
+#define CMD_ARGS_WORD_PTR      (1 + 4 + SCRIPT_PTR_SIZE)          // opcode + word + ptr: was 9
+#define CMD_ARGS_BYTE_WORD_PTR (1 + 1 + 4 + SCRIPT_PTR_SIZE)      // opcode + byte + word + ptr: was 10
+#define CMD_ARGS_2PTR          (1 + 2 * SCRIPT_PTR_SIZE)           // opcode + 2 ptrs: was 9
+#define CMD_ARGS_BYTE_2PTR     (1 + 1 + 2 * SCRIPT_PTR_SIZE)      // opcode + byte + 2 ptrs: was 10
+
 #define DEFENDER_IS_PROTECTED ((gProtectStructs[gBattlerTarget].protected) && (gBattleMoves[gCurrentMove].flags & FLAG_PROTECT_AFFECTED))
 
 #define LEVEL_UP_BANNER_START 416
@@ -1029,12 +1041,12 @@ static void Cmd_jumpifaffectedbyprotect(void)
     if (DEFENDER_IS_PROTECTED)
     {
         gMoveResultFlags |= MOVE_RESULT_MISSED;
-        JumpIfMoveFailed(5, 0);
+        JumpIfMoveFailed(CMD_ARGS_PTR, 0);
         gBattleCommunication[MISS_TYPE] = B_MSG_PROTECTED;
     }
     else
     {
-        gBattlescriptCurrInstr += 5;
+        gBattlescriptCurrInstr += CMD_ARGS_PTR;
     }
 }
 
@@ -1044,7 +1056,7 @@ static bool8 JumpIfMoveAffectedByProtect(u16 move)
     if (DEFENDER_IS_PROTECTED)
     {
         gMoveResultFlags |= MOVE_RESULT_MISSED;
-        JumpIfMoveFailed(7, move);
+        JumpIfMoveFailed(1 + SCRIPT_PTR_SIZE + 2, move);
         gBattleCommunication[MISS_TYPE] = B_MSG_PROTECTED;
         affected = TRUE;
     }
@@ -1055,14 +1067,14 @@ static bool8 AccuracyCalcHelper(u16 move)
 {
     if (gStatuses3[gBattlerTarget] & STATUS3_ALWAYS_HITS && gDisableStructs[gBattlerTarget].battlerWithSureHit == gBattlerAttacker)
     {
-        JumpIfMoveFailed(7, move);
+        JumpIfMoveFailed(1 + SCRIPT_PTR_SIZE + 2, move);
         return TRUE;
     }
 
     if (!(gHitMarker & HITMARKER_IGNORE_ON_AIR) && gStatuses3[gBattlerTarget] & STATUS3_ON_AIR)
     {
         gMoveResultFlags |= MOVE_RESULT_MISSED;
-        JumpIfMoveFailed(7, move);
+        JumpIfMoveFailed(1 + SCRIPT_PTR_SIZE + 2, move);
         return TRUE;
     }
 
@@ -1071,7 +1083,7 @@ static bool8 AccuracyCalcHelper(u16 move)
     if (!(gHitMarker & HITMARKER_IGNORE_UNDERGROUND) && gStatuses3[gBattlerTarget] & STATUS3_UNDERGROUND)
     {
         gMoveResultFlags |= MOVE_RESULT_MISSED;
-        JumpIfMoveFailed(7, move);
+        JumpIfMoveFailed(1 + SCRIPT_PTR_SIZE + 2, move);
         return TRUE;
     }
 
@@ -1080,7 +1092,7 @@ static bool8 AccuracyCalcHelper(u16 move)
     if (!(gHitMarker & HITMARKER_IGNORE_UNDERWATER) && gStatuses3[gBattlerTarget] & STATUS3_UNDERWATER)
     {
         gMoveResultFlags |= MOVE_RESULT_MISSED;
-        JumpIfMoveFailed(7, move);
+        JumpIfMoveFailed(1 + SCRIPT_PTR_SIZE + 2, move);
         return TRUE;
     }
 
@@ -1089,7 +1101,7 @@ static bool8 AccuracyCalcHelper(u16 move)
     if ((WEATHER_HAS_EFFECT && (gBattleWeather & B_WEATHER_RAIN) && gBattleMoves[move].effect == EFFECT_THUNDER)
      || (gBattleMoves[move].effect == EFFECT_ALWAYS_HIT || gBattleMoves[move].effect == EFFECT_VITAL_THROW))
     {
-        JumpIfMoveFailed(7, move);
+        JumpIfMoveFailed(1 + SCRIPT_PTR_SIZE + 2, move);
         return TRUE;
     }
 
@@ -1098,16 +1110,16 @@ static bool8 AccuracyCalcHelper(u16 move)
 
 static void Cmd_accuracycheck(void)
 {
-    u16 move = T2_READ_16(gBattlescriptCurrInstr + 5);
+    u16 move = T2_READ_16(gBattlescriptCurrInstr + 1 + SCRIPT_PTR_SIZE);
 
     if (move == NO_ACC_CALC || move == NO_ACC_CALC_CHECK_LOCK_ON)
     {
         if (gStatuses3[gBattlerTarget] & STATUS3_ALWAYS_HITS && move == NO_ACC_CALC_CHECK_LOCK_ON && gDisableStructs[gBattlerTarget].battlerWithSureHit == gBattlerAttacker)
-            gBattlescriptCurrInstr += 7;
+            gBattlescriptCurrInstr += 1 + SCRIPT_PTR_SIZE + 2;
         else if (gStatuses3[gBattlerTarget] & (STATUS3_ON_AIR | STATUS3_UNDERGROUND | STATUS3_UNDERWATER))
             gBattlescriptCurrInstr = T1_READ_PTR(gBattlescriptCurrInstr + 1);
         else if (!JumpIfMoveAffectedByProtect(0))
-            gBattlescriptCurrInstr += 7;
+            gBattlescriptCurrInstr += 1 + SCRIPT_PTR_SIZE + 2;
     }
     else
     {
@@ -1184,7 +1196,7 @@ static void Cmd_accuracycheck(void)
 
             CheckWonderGuardAndLevitate();
         }
-        JumpIfMoveFailed(7, move);
+        JumpIfMoveFailed(1 + SCRIPT_PTR_SIZE + 2, move);
     }
 }
 
@@ -2186,7 +2198,7 @@ static void Cmd_printfromtable(void)
 
         PrepareStringBattle(*ptr, gBattlerAttacker);
 
-        gBattlescriptCurrInstr += 5;
+        gBattlescriptCurrInstr += CMD_ARGS_PTR;
         gBattleCommunication[MSG_DISPLAY] = 1;
     }
 }
@@ -2202,7 +2214,7 @@ static void Cmd_printselectionstringfromtable(void)
         BtlController_EmitPrintSelectionString(B_COMM_TO_CONTROLLER, *ptr);
         MarkBattlerForControllerExec(gActiveBattler);
 
-        gBattlescriptCurrInstr += 5;
+        gBattlescriptCurrInstr += CMD_ARGS_PTR;
         gBattleCommunication[MSG_DISPLAY] = 1;
     }
 }
@@ -2979,7 +2991,7 @@ static void Cmd_tryfaintmon(void)
         }
         else
         {
-            gBattlescriptCurrInstr += 7;
+            gBattlescriptCurrInstr += 3 + SCRIPT_PTR_SIZE;
         }
     }
     else
@@ -3002,7 +3014,7 @@ static void Cmd_tryfaintmon(void)
          && gBattleMons[gActiveBattler].hp == 0)
         {
             gHitMarker |= HITMARKER_FAINTED(gActiveBattler);
-            BattleScriptPush(gBattlescriptCurrInstr + 7);
+            BattleScriptPush(gBattlescriptCurrInstr + 3 + SCRIPT_PTR_SIZE);
             gBattlescriptCurrInstr = BS_ptr;
             if (GetBattlerSide(gActiveBattler) == B_SIDE_PLAYER)
             {
@@ -3044,7 +3056,7 @@ static void Cmd_tryfaintmon(void)
         }
         else
         {
-            gBattlescriptCurrInstr += 7;
+            gBattlescriptCurrInstr += 3 + SCRIPT_PTR_SIZE;
         }
     }
 }
@@ -3087,7 +3099,7 @@ static void Cmd_jumpifstatus(void)
     if (gBattleMons[battler].status1 & flags && gBattleMons[battler].hp != 0)
         gBattlescriptCurrInstr = jumpPtr;
     else
-        gBattlescriptCurrInstr += 10;
+        gBattlescriptCurrInstr += CMD_ARGS_BYTE_WORD_PTR;
 }
 
 static void Cmd_jumpifstatus2(void)
@@ -3099,7 +3111,7 @@ static void Cmd_jumpifstatus2(void)
     if (gBattleMons[battler].status2 & flags && gBattleMons[battler].hp != 0)
         gBattlescriptCurrInstr = jumpPtr;
     else
-        gBattlescriptCurrInstr += 10;
+        gBattlescriptCurrInstr += CMD_ARGS_BYTE_WORD_PTR;
 }
 
 static void Cmd_jumpifability(void)
@@ -3120,7 +3132,7 @@ static void Cmd_jumpifability(void)
         }
         else
         {
-            gBattlescriptCurrInstr += 7;
+            gBattlescriptCurrInstr += CMD_ARGS_2BYTE_PTR;
         }
     }
     else if (gBattlescriptCurrInstr[1] == BS_NOT_ATTACKER_SIDE)
@@ -3135,7 +3147,7 @@ static void Cmd_jumpifability(void)
         }
         else
         {
-            gBattlescriptCurrInstr += 7;
+            gBattlescriptCurrInstr += CMD_ARGS_2BYTE_PTR;
         }
     }
     else
@@ -3150,7 +3162,7 @@ static void Cmd_jumpifability(void)
         }
         else
         {
-            gBattlescriptCurrInstr += 7;
+            gBattlescriptCurrInstr += CMD_ARGS_2BYTE_PTR;
         }
     }
 }
@@ -3172,7 +3184,7 @@ static void Cmd_jumpifsideaffecting(void)
     if (gSideStatuses[side] & flags)
         gBattlescriptCurrInstr = jumpPtr;
     else
-        gBattlescriptCurrInstr += 8;
+        gBattlescriptCurrInstr += 1 + 1 + 2 + SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_jumpifstat(void)
@@ -3212,7 +3224,7 @@ static void Cmd_jumpifstat(void)
     if (ret)
         gBattlescriptCurrInstr = T2_READ_PTR(gBattlescriptCurrInstr + 5);
     else
-        gBattlescriptCurrInstr += 9;
+        gBattlescriptCurrInstr += 5 + SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_jumpifstatus3condition(void)
@@ -3227,7 +3239,7 @@ static void Cmd_jumpifstatus3condition(void)
     if (gBattlescriptCurrInstr[6])
     {
         if ((gStatuses3[gActiveBattler] & status) != 0)
-            gBattlescriptCurrInstr += 11;
+            gBattlescriptCurrInstr += 7 + SCRIPT_PTR_SIZE;
         else
             gBattlescriptCurrInstr = jumpPtr;
     }
@@ -3236,7 +3248,7 @@ static void Cmd_jumpifstatus3condition(void)
         if ((gStatuses3[gActiveBattler] & status) != 0)
             gBattlescriptCurrInstr = jumpPtr;
         else
-            gBattlescriptCurrInstr += 11;
+            gBattlescriptCurrInstr += 7 + SCRIPT_PTR_SIZE;
     }
 }
 
@@ -3249,7 +3261,7 @@ static void Cmd_jumpiftype(void)
     if (IS_BATTLER_OF_TYPE(battler, type))
         gBattlescriptCurrInstr = jumpPtr;
     else
-        gBattlescriptCurrInstr += 7;
+        gBattlescriptCurrInstr += CMD_ARGS_2BYTE_PTR;
 }
 
 static void Cmd_getexp(void)
@@ -3602,19 +3614,19 @@ static void Cmd_checkteamslost(void)
             if (emptyOpponentSpots + emptyPlayerSpots > 1)
                 gBattlescriptCurrInstr = T2_READ_PTR(gBattlescriptCurrInstr + 1);
             else
-                gBattlescriptCurrInstr += 5;
+                gBattlescriptCurrInstr += CMD_ARGS_PTR;
         }
         else
         {
             if (emptyOpponentSpots != 0 && emptyPlayerSpots != 0)
                 gBattlescriptCurrInstr = T2_READ_PTR(gBattlescriptCurrInstr + 1);
             else
-                gBattlescriptCurrInstr += 5;
+                gBattlescriptCurrInstr += CMD_ARGS_PTR;
         }
     }
     else
     {
-        gBattlescriptCurrInstr += 5;
+        gBattlescriptCurrInstr += CMD_ARGS_PTR;
     }
 }
 
@@ -3644,7 +3656,7 @@ static void Cmd_setmultihit(void)
 static void Cmd_decrementmultihit(void)
 {
     if (--gMultiHitCounter == 0)
-        gBattlescriptCurrInstr += 5;
+        gBattlescriptCurrInstr += CMD_ARGS_PTR;
     else
         gBattlescriptCurrInstr = T2_READ_PTR(gBattlescriptCurrInstr + 1);
 }
@@ -3658,10 +3670,10 @@ static void Cmd_jumpifbyte(void)
 {
     u8 caseID = gBattlescriptCurrInstr[1];
     const u8 *memByte = T2_READ_PTR(gBattlescriptCurrInstr + 2);
-    u8 value = gBattlescriptCurrInstr[6];
-    const u8 *jumpPtr = T2_READ_PTR(gBattlescriptCurrInstr + 7);
+    u8 value = gBattlescriptCurrInstr[2 + SCRIPT_PTR_SIZE];
+    const u8 *jumpPtr = T2_READ_PTR(gBattlescriptCurrInstr + 2 + SCRIPT_PTR_SIZE + 1);
 
-    gBattlescriptCurrInstr += 11;
+    gBattlescriptCurrInstr += 1 + 1 + SCRIPT_PTR_SIZE + 1 + SCRIPT_PTR_SIZE;
 
     switch (caseID)
     {
@@ -3696,10 +3708,10 @@ static void Cmd_jumpifhalfword(void)
 {
     u8 caseID = gBattlescriptCurrInstr[1];
     const u16 *memHword = T2_READ_PTR(gBattlescriptCurrInstr + 2);
-    u16 value = T2_READ_16(gBattlescriptCurrInstr + 6);
-    const u8 *jumpPtr = T2_READ_PTR(gBattlescriptCurrInstr + 8);
+    u16 value = T2_READ_16(gBattlescriptCurrInstr + 2 + SCRIPT_PTR_SIZE);
+    const u8 *jumpPtr = T2_READ_PTR(gBattlescriptCurrInstr + 2 + SCRIPT_PTR_SIZE + 2);
 
-    gBattlescriptCurrInstr += 12;
+    gBattlescriptCurrInstr += 1 + 1 + SCRIPT_PTR_SIZE + 2 + SCRIPT_PTR_SIZE;
 
     switch (caseID)
     {
@@ -3734,10 +3746,10 @@ static void Cmd_jumpifword(void)
 {
     u8 caseID = gBattlescriptCurrInstr[1];
     const u32 *memWord = T2_READ_PTR(gBattlescriptCurrInstr + 2);
-    u32 value = T1_READ_32(gBattlescriptCurrInstr + 6);
-    const u8 *jumpPtr = T2_READ_PTR(gBattlescriptCurrInstr + 10);
+    u32 value = T1_READ_32(gBattlescriptCurrInstr + 2 + SCRIPT_PTR_SIZE);
+    const u8 *jumpPtr = T2_READ_PTR(gBattlescriptCurrInstr + 2 + SCRIPT_PTR_SIZE + 4);
 
-    gBattlescriptCurrInstr += 14;
+    gBattlescriptCurrInstr += 1 + 1 + SCRIPT_PTR_SIZE + 4 + SCRIPT_PTR_SIZE;
 
     switch (caseID)
     {
@@ -3771,16 +3783,16 @@ static void Cmd_jumpifword(void)
 static void Cmd_jumpifarrayequal(void)
 {
     const u8 *mem1 = T2_READ_PTR(gBattlescriptCurrInstr + 1);
-    const u8 *mem2 = T2_READ_PTR(gBattlescriptCurrInstr + 5);
-    u32 size = gBattlescriptCurrInstr[9];
-    const u8 *jumpPtr = T2_READ_PTR(gBattlescriptCurrInstr + 10);
+    const u8 *mem2 = T2_READ_PTR(gBattlescriptCurrInstr + 1 + SCRIPT_PTR_SIZE);
+    u32 size = gBattlescriptCurrInstr[1 + 2 * SCRIPT_PTR_SIZE];
+    const u8 *jumpPtr = T2_READ_PTR(gBattlescriptCurrInstr + 1 + 2 * SCRIPT_PTR_SIZE + 1);
 
     u8 i;
     for (i = 0; i < size; i++)
     {
         if (*mem1 != *mem2)
         {
-            gBattlescriptCurrInstr += 14;
+            gBattlescriptCurrInstr += 2 + 3 * SCRIPT_PTR_SIZE;
             break;
         }
         mem1++, mem2++;
@@ -3794,9 +3806,9 @@ static void Cmd_jumpifarraynotequal(void)
 {
     u8 equalBytes = 0;
     const u8 *mem1 = T2_READ_PTR(gBattlescriptCurrInstr + 1);
-    const u8 *mem2 = T2_READ_PTR(gBattlescriptCurrInstr + 5);
-    u32 size = gBattlescriptCurrInstr[9];
-    const u8 *jumpPtr = T2_READ_PTR(gBattlescriptCurrInstr + 10);
+    const u8 *mem2 = T2_READ_PTR(gBattlescriptCurrInstr + 1 + SCRIPT_PTR_SIZE);
+    u32 size = gBattlescriptCurrInstr[1 + 2 * SCRIPT_PTR_SIZE];
+    const u8 *jumpPtr = T2_READ_PTR(gBattlescriptCurrInstr + 1 + 2 * SCRIPT_PTR_SIZE + 1);
 
     u8 i;
     for (i = 0; i < size; i++)
@@ -3809,106 +3821,106 @@ static void Cmd_jumpifarraynotequal(void)
     if (equalBytes != size)
         gBattlescriptCurrInstr = jumpPtr;
     else
-        gBattlescriptCurrInstr += 14;
+        gBattlescriptCurrInstr += 2 + 3 * SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_setbyte(void)
 {
     u8 *memByte = T2_READ_PTR(gBattlescriptCurrInstr + 1);
-    *memByte = gBattlescriptCurrInstr[5];
+    *memByte = gBattlescriptCurrInstr[1 + SCRIPT_PTR_SIZE];
 
-    gBattlescriptCurrInstr += 6;
+    gBattlescriptCurrInstr += 1 + SCRIPT_PTR_SIZE + 1;
 }
 
 static void Cmd_addbyte(void)
 {
     u8 *memByte = T2_READ_PTR(gBattlescriptCurrInstr + 1);
-    *memByte += gBattlescriptCurrInstr[5];
-    gBattlescriptCurrInstr += 6;
+    *memByte += gBattlescriptCurrInstr[1 + SCRIPT_PTR_SIZE];
+    gBattlescriptCurrInstr += 1 + SCRIPT_PTR_SIZE + 1;
 }
 
 static void Cmd_subbyte(void)
 {
     u8 *memByte = T2_READ_PTR(gBattlescriptCurrInstr + 1);
-    *memByte -= gBattlescriptCurrInstr[5];
-    gBattlescriptCurrInstr += 6;
+    *memByte -= gBattlescriptCurrInstr[1 + SCRIPT_PTR_SIZE];
+    gBattlescriptCurrInstr += 1 + SCRIPT_PTR_SIZE + 1;
 }
 
 static void Cmd_copyarray(void)
 {
     u8 *dest = T2_READ_PTR(gBattlescriptCurrInstr + 1);
-    const u8 *src = T2_READ_PTR(gBattlescriptCurrInstr + 5);
-    s32 size = gBattlescriptCurrInstr[9];
+    const u8 *src = T2_READ_PTR(gBattlescriptCurrInstr + 1 + SCRIPT_PTR_SIZE);
+    s32 size = gBattlescriptCurrInstr[1 + 2 * SCRIPT_PTR_SIZE];
 
     s32 i;
     for (i = 0; i < size; i++)
         dest[i] = src[i];
 
-    gBattlescriptCurrInstr += 10;
+    gBattlescriptCurrInstr += 1 + 2 * SCRIPT_PTR_SIZE + 1;
 }
 
 static void Cmd_copyarraywithindex(void)
 {
     u8 *dest = T2_READ_PTR(gBattlescriptCurrInstr + 1);
-    const u8 *src = T2_READ_PTR(gBattlescriptCurrInstr + 5);
-    const u8 *index = T2_READ_PTR(gBattlescriptCurrInstr + 9);
-    s32 size = gBattlescriptCurrInstr[13];
+    const u8 *src = T2_READ_PTR(gBattlescriptCurrInstr + 1 + SCRIPT_PTR_SIZE);
+    const u8 *index = T2_READ_PTR(gBattlescriptCurrInstr + 1 + 2 * SCRIPT_PTR_SIZE);
+    s32 size = gBattlescriptCurrInstr[1 + 3 * SCRIPT_PTR_SIZE];
 
     s32 i;
     for (i = 0; i < size; i++)
         dest[i] = src[i + *index];
 
-    gBattlescriptCurrInstr += 14;
+    gBattlescriptCurrInstr += 1 + 3 * SCRIPT_PTR_SIZE + 1;
 }
 
 static void Cmd_orbyte(void)
 {
     u8 *memByte = T2_READ_PTR(gBattlescriptCurrInstr + 1);
-    *memByte |= gBattlescriptCurrInstr[5];
-    gBattlescriptCurrInstr += 6;
+    *memByte |= gBattlescriptCurrInstr[1 + SCRIPT_PTR_SIZE];
+    gBattlescriptCurrInstr += 1 + SCRIPT_PTR_SIZE + 1;
 }
 
 static void Cmd_orhalfword(void)
 {
     u16 *memHword = T2_READ_PTR(gBattlescriptCurrInstr + 1);
-    u16 val = T2_READ_16(gBattlescriptCurrInstr + 5);
+    u16 val = T2_READ_16(gBattlescriptCurrInstr + 1 + SCRIPT_PTR_SIZE);
 
     *memHword |= val;
-    gBattlescriptCurrInstr += 7;
+    gBattlescriptCurrInstr += 1 + SCRIPT_PTR_SIZE + 2;
 }
 
 static void Cmd_orword(void)
 {
     u32 *memWord = T2_READ_PTR(gBattlescriptCurrInstr + 1);
-    u32 val = T2_READ_32(gBattlescriptCurrInstr + 5);
+    u32 val = T2_READ_32(gBattlescriptCurrInstr + 1 + SCRIPT_PTR_SIZE);
 
     *memWord |= val;
-    gBattlescriptCurrInstr += 9;
+    gBattlescriptCurrInstr += 1 + SCRIPT_PTR_SIZE + 4;
 }
 
 static void Cmd_bicbyte(void)
 {
     u8 *memByte = T2_READ_PTR(gBattlescriptCurrInstr + 1);
-    *memByte &= ~(gBattlescriptCurrInstr[5]);
-    gBattlescriptCurrInstr += 6;
+    *memByte &= ~(gBattlescriptCurrInstr[1 + SCRIPT_PTR_SIZE]);
+    gBattlescriptCurrInstr += 1 + SCRIPT_PTR_SIZE + 1;
 }
 
 static void Cmd_bichalfword(void)
 {
     u16 *memHword = T2_READ_PTR(gBattlescriptCurrInstr + 1);
-    u16 val = T2_READ_16(gBattlescriptCurrInstr + 5);
+    u16 val = T2_READ_16(gBattlescriptCurrInstr + 1 + SCRIPT_PTR_SIZE);
 
     *memHword &= ~val;
-    gBattlescriptCurrInstr += 7;
+    gBattlescriptCurrInstr += 1 + SCRIPT_PTR_SIZE + 2;
 }
 
 static void Cmd_bicword(void)
 {
     u32 *memWord = T2_READ_PTR(gBattlescriptCurrInstr + 1);
-    u32 val = T2_READ_32(gBattlescriptCurrInstr + 5);
+    u32 val = T2_READ_32(gBattlescriptCurrInstr + 1 + SCRIPT_PTR_SIZE);
 
     *memWord &= ~val;
-    gBattlescriptCurrInstr += 9;
+    gBattlescriptCurrInstr += 1 + SCRIPT_PTR_SIZE + 4;
 }
 
 static void Cmd_pause(void)
@@ -3974,7 +3986,7 @@ static void Cmd_end3(void)
 
 static void Cmd_call(void)
 {
-    BattleScriptPush(gBattlescriptCurrInstr + 5);
+    BattleScriptPush(gBattlescriptCurrInstr + CMD_ARGS_PTR);
     gBattlescriptCurrInstr = T1_READ_PTR(gBattlescriptCurrInstr + 1);
 }
 
@@ -3985,7 +3997,7 @@ static void Cmd_jumpiftype2(void)
     if (gBattlescriptCurrInstr[2] == gBattleMons[battler].types[0] || gBattlescriptCurrInstr[2] == gBattleMons[battler].types[1])
         gBattlescriptCurrInstr = T1_READ_PTR(gBattlescriptCurrInstr + 3);
     else
-        gBattlescriptCurrInstr += 7;
+        gBattlescriptCurrInstr += CMD_ARGS_2BYTE_PTR;
 }
 
 static void Cmd_jumpifabilitypresent(void)
@@ -3993,7 +4005,7 @@ static void Cmd_jumpifabilitypresent(void)
     if (AbilityBattleEffects(ABILITYEFFECT_CHECK_ON_FIELD, 0, gBattlescriptCurrInstr[1], 0, 0))
         gBattlescriptCurrInstr = T1_READ_PTR(gBattlescriptCurrInstr + 2);
     else
-        gBattlescriptCurrInstr += 6;
+        gBattlescriptCurrInstr += CMD_ARGS_BYTE_PTR;
 }
 
 static void Cmd_endselectionscript(void)
@@ -4019,11 +4031,11 @@ static void Cmd_playanimation(void)
     {
         SAFE_BtlController_EmitBattleAnimation(B_COMM_TO_CONTROLLER, gBattlescriptCurrInstr[2]);
         MarkBattlerForControllerExec(gActiveBattler);
-        gBattlescriptCurrInstr += 7;
+        gBattlescriptCurrInstr += CMD_ARGS_2BYTE_PTR;
     }
     else if (gHitMarker & HITMARKER_NO_ANIMATIONS)
     {
-        BattleScriptPush(gBattlescriptCurrInstr + 7);
+        BattleScriptPush(gBattlescriptCurrInstr + CMD_ARGS_2BYTE_PTR);
         gBattlescriptCurrInstr = BattleScript_Pausex20;
     }
     else if (gBattlescriptCurrInstr[2] == B_ANIM_RAIN_CONTINUES
@@ -4033,17 +4045,17 @@ static void Cmd_playanimation(void)
     {
         SAFE_BtlController_EmitBattleAnimation(B_COMM_TO_CONTROLLER, gBattlescriptCurrInstr[2]);
         MarkBattlerForControllerExec(gActiveBattler);
-        gBattlescriptCurrInstr += 7;
+        gBattlescriptCurrInstr += CMD_ARGS_2BYTE_PTR;
     }
     else if (gStatuses3[gActiveBattler] & STATUS3_SEMI_INVULNERABLE)
     {
-        gBattlescriptCurrInstr += 7;
+        gBattlescriptCurrInstr += CMD_ARGS_2BYTE_PTR;
     }
     else
     {
         SAFE_BtlController_EmitBattleAnimation(B_COMM_TO_CONTROLLER, gBattlescriptCurrInstr[2]);
         MarkBattlerForControllerExec(gActiveBattler);
-        gBattlescriptCurrInstr += 7;
+        gBattlescriptCurrInstr += CMD_ARGS_2BYTE_PTR;
     }
 }
 
@@ -4055,7 +4067,7 @@ static void Cmd_playanimation_var(void)
 
     gActiveBattler = GetBattlerForBattleScript(gBattlescriptCurrInstr[1]);
     animationIdPtr = T2_READ_PTR(gBattlescriptCurrInstr + 2);
-    argumentPtr = T2_READ_PTR(gBattlescriptCurrInstr + 6);
+    argumentPtr = T2_READ_PTR(gBattlescriptCurrInstr + 2 + SCRIPT_PTR_SIZE);
 #ifdef PORTABLE
     if (animationIdPtr != NULL && (
        *animationIdPtr == B_ANIM_STATS_CHANGE
@@ -4069,11 +4081,11 @@ static void Cmd_playanimation_var(void)
     {
         SAFE_BtlController_EmitBattleAnimation(B_COMM_TO_CONTROLLER, *animationIdPtr);
         MarkBattlerForControllerExec(gActiveBattler);
-        gBattlescriptCurrInstr += 10;
+        gBattlescriptCurrInstr += CMD_ARGS_BYTE_2PTR;
     }
     else if (gHitMarker & HITMARKER_NO_ANIMATIONS)
     {
-        gBattlescriptCurrInstr += 10;
+        gBattlescriptCurrInstr += CMD_ARGS_BYTE_2PTR;
     }
 #ifdef PORTABLE
     else if (animationIdPtr != NULL && (
@@ -4090,17 +4102,17 @@ static void Cmd_playanimation_var(void)
     {
         SAFE_BtlController_EmitBattleAnimation(B_COMM_TO_CONTROLLER, *animationIdPtr);
         MarkBattlerForControllerExec(gActiveBattler);
-        gBattlescriptCurrInstr += 10;
+        gBattlescriptCurrInstr += CMD_ARGS_BYTE_2PTR;
     }
     else if (gStatuses3[gActiveBattler] & STATUS3_SEMI_INVULNERABLE)
     {
-        gBattlescriptCurrInstr += 10;
+        gBattlescriptCurrInstr += CMD_ARGS_BYTE_2PTR;
     }
     else
     {
         SAFE_BtlController_EmitBattleAnimation(B_COMM_TO_CONTROLLER, *animationIdPtr);
         MarkBattlerForControllerExec(gActiveBattler);
-        gBattlescriptCurrInstr += 10;
+        gBattlescriptCurrInstr += CMD_ARGS_BYTE_2PTR;
     }
 }
 #undef SAFE_BtlController_EmitBattleAnimation
@@ -4754,7 +4766,7 @@ static void Cmd_jumpifcantswitch(void)
         if (i == lastMonId + MULTI_PARTY_SIZE)
             gBattlescriptCurrInstr = T1_READ_PTR(gBattlescriptCurrInstr + 2);
         else
-            gBattlescriptCurrInstr += 6;
+            gBattlescriptCurrInstr += CMD_ARGS_BYTE_PTR;
     }
     else if (gBattleTypeFlags & BATTLE_TYPE_MULTI)
     {
@@ -4802,7 +4814,7 @@ static void Cmd_jumpifcantswitch(void)
         if (i == lastMonId + MULTI_PARTY_SIZE)
             gBattlescriptCurrInstr = T1_READ_PTR(gBattlescriptCurrInstr + 2);
         else
-            gBattlescriptCurrInstr += 6;
+            gBattlescriptCurrInstr += CMD_ARGS_BYTE_PTR;
     }
     else if (gBattleTypeFlags & BATTLE_TYPE_TWO_OPPONENTS && GetBattlerSide(gActiveBattler) == B_SIDE_OPPONENT)
     {
@@ -4824,7 +4836,7 @@ static void Cmd_jumpifcantswitch(void)
         if (i == lastMonId + (PARTY_SIZE / 2))
             gBattlescriptCurrInstr = T1_READ_PTR(gBattlescriptCurrInstr + 2);
         else
-            gBattlescriptCurrInstr += 6;
+            gBattlescriptCurrInstr += CMD_ARGS_BYTE_PTR;
     }
     else
     {
@@ -4865,7 +4877,7 @@ static void Cmd_jumpifcantswitch(void)
         if (i == PARTY_SIZE)
             gBattlescriptCurrInstr = T1_READ_PTR(gBattlescriptCurrInstr + 2);
         else
-            gBattlescriptCurrInstr += 6;
+            gBattlescriptCurrInstr += CMD_ARGS_BYTE_PTR;
     }
 }
 
@@ -5046,7 +5058,7 @@ static void Cmd_openpartyscreen(void)
                 }
             }
         }
-        gBattlescriptCurrInstr += 6;
+        gBattlescriptCurrInstr += CMD_ARGS_BYTE_PTR;
     }
     else if (gBattlescriptCurrInstr[1] == BS_FAINTED_LINK_MULTIPLE_2)
     {
@@ -5087,18 +5099,18 @@ static void Cmd_openpartyscreen(void)
                         gSpecialStatuses[gActiveBattler].faintedHasReplacement = TRUE;
                     }
                 }
-                gBattlescriptCurrInstr += 6;
+                gBattlescriptCurrInstr += CMD_ARGS_BYTE_PTR;
             }
             else
             {
                 // Not multi or double battle
-                gBattlescriptCurrInstr += 6;
+                gBattlescriptCurrInstr += CMD_ARGS_BYTE_PTR;
             }
         }
         else
         {
             // Multi battle
-            gBattlescriptCurrInstr += 6;
+            gBattlescriptCurrInstr += CMD_ARGS_BYTE_PTR;
         }
 
         hitmarkerFaintBits = gHitMarker >> 28;
@@ -5121,7 +5133,7 @@ static void Cmd_openpartyscreen(void)
         battler = GetBattlerForBattleScript(gBattlescriptCurrInstr[1] & ~PARTY_SCREEN_OPTIONAL);
         if (gSpecialStatuses[battler].faintedHasReplacement)
         {
-            gBattlescriptCurrInstr += 6;
+            gBattlescriptCurrInstr += CMD_ARGS_BYTE_PTR;
         }
         else if (HasNoMonsToSwitch(battler, PARTY_SIZE, PARTY_SIZE))
         {
@@ -5140,7 +5152,7 @@ static void Cmd_openpartyscreen(void)
             BtlController_EmitChoosePokemon(B_COMM_TO_CONTROLLER, hitmarkerFaintBits, *(gBattleStruct->monToSwitchIntoId + BATTLE_PARTNER(gActiveBattler)), ABILITY_NONE, gBattleStruct->battlerPartyOrders[gActiveBattler]);
             MarkBattlerForControllerExec(gActiveBattler);
 
-            gBattlescriptCurrInstr += 6;
+            gBattlescriptCurrInstr += CMD_ARGS_BYTE_PTR;
 
             if (GetBattlerPosition(gActiveBattler) == B_POSITION_PLAYER_LEFT && gBattleResults.playerSwitchesCounter < 255)
                 gBattleResults.playerSwitchesCounter++;
@@ -5375,9 +5387,9 @@ static void Cmd_returntoball(void)
 static void Cmd_handlelearnnewmove(void)
 {
     const u8 *learnedMovePtr = T1_READ_PTR(gBattlescriptCurrInstr + 1);
-    const u8 *nothingToLearnPtr = T1_READ_PTR(gBattlescriptCurrInstr + 5);
+    const u8 *nothingToLearnPtr = T1_READ_PTR(gBattlescriptCurrInstr + 1 + SCRIPT_PTR_SIZE);
 
-    u16 learnMove = MonTryLearningNewMove(&gPlayerParty[gBattleStruct->expGetterMonId], gBattlescriptCurrInstr[9]);
+    u16 learnMove = MonTryLearningNewMove(&gPlayerParty[gBattleStruct->expGetterMonId], gBattlescriptCurrInstr[1 + 2 * SCRIPT_PTR_SIZE]);
     while (learnMove == MON_ALREADY_KNOWS_MOVE)
         learnMove = MonTryLearningNewMove(&gPlayerParty[gBattleStruct->expGetterMonId], FALSE);
 
@@ -5387,7 +5399,7 @@ static void Cmd_handlelearnnewmove(void)
     }
     else if (learnMove == MON_HAS_MAX_MOVES)
     {
-        gBattlescriptCurrInstr += 10;
+        gBattlescriptCurrInstr += 1 + 2 * SCRIPT_PTR_SIZE + 1;
     }
     else
     {
@@ -5517,7 +5529,7 @@ static void Cmd_yesnoboxlearnmove(void)
         break;
     case 5:
         HandleBattleWindow(YESNOBOX_X_Y, WINDOW_CLEAR);
-        gBattlescriptCurrInstr += 5;
+        gBattlescriptCurrInstr += CMD_ARGS_PTR;
         break;
     case 6:
         if (gBattleControllerExecFlags == 0)
@@ -5561,7 +5573,7 @@ static void Cmd_yesnoboxstoplearningmove(void)
             if (gBattleCommunication[1] != 0)
                 gBattlescriptCurrInstr = T1_READ_PTR(gBattlescriptCurrInstr + 1);
             else
-                gBattlescriptCurrInstr += 5;
+                gBattlescriptCurrInstr += CMD_ARGS_PTR;
 
             HandleBattleWindow(YESNOBOX_X_Y, WINDOW_CLEAR);
         }
@@ -6095,7 +6107,7 @@ static void DrawLevelUpBannerText(void)
     u8 monGender;
     struct TextPrinterTemplate printerTemplate;
     u8 *txtPtr;
-    u32 var;
+    uintptr_t var;
 
     monLevel = GetMonData(&gPlayerParty[gBattleStruct->expGetterMonId], MON_DATA_LEVEL);
     monGender = GetMonGender(&gPlayerParty[gBattleStruct->expGetterMonId]);
@@ -6121,9 +6133,9 @@ static void DrawLevelUpBannerText(void)
     *(txtPtr)++ = CHAR_EXTRA_SYMBOL;
     *(txtPtr)++ = CHAR_LV_2;
 
-    var = (u32)(txtPtr);
+    var = (uintptr_t)(txtPtr);
     txtPtr = ConvertIntToDecimalStringN(txtPtr, monLevel, STR_CONV_MODE_LEFT_ALIGN, 3);
-    var = (u32)(txtPtr) - var;
+    var = (uintptr_t)(txtPtr) - var;
     txtPtr = StringFill(txtPtr, CHAR_SPACER, 4 - var);
 
     if (monGender != MON_GENDERLESS)
@@ -6272,7 +6284,7 @@ static void Cmd_jumpifplayerran(void)
     if (TryRunFromBattle(gBattlerFainted))
         gBattlescriptCurrInstr = T1_READ_PTR(gBattlescriptCurrInstr + 1);
     else
-        gBattlescriptCurrInstr += 5;
+        gBattlescriptCurrInstr += CMD_ARGS_PTR;
 }
 
 static void Cmd_hpthresholds(void)
@@ -6622,13 +6634,13 @@ static void Cmd_jumpifnexttargetvalid(void)
         }
 
         if (gBattlerTarget >= gBattlersCount)
-            gBattlescriptCurrInstr += 5;
+            gBattlescriptCurrInstr += CMD_ARGS_PTR;
         else
             gBattlescriptCurrInstr = jumpPtr;
     }
     else
     {
-        gBattlescriptCurrInstr += 5;
+        gBattlescriptCurrInstr += CMD_ARGS_PTR;
     }
 }
 
@@ -6636,7 +6648,7 @@ static void Cmd_tryhealhalfhealth(void)
 {
     const u8 *failPtr = T1_READ_PTR(gBattlescriptCurrInstr + 1);
 
-    if (gBattlescriptCurrInstr[5] == BS_ATTACKER)
+    if (gBattlescriptCurrInstr[1 + SCRIPT_PTR_SIZE] == BS_ATTACKER)
         gBattlerTarget = gBattlerAttacker;
 
     gBattleMoveDamage = gBattleMons[gBattlerTarget].maxHP / 2;
@@ -6647,7 +6659,7 @@ static void Cmd_tryhealhalfhealth(void)
     if (gBattleMons[gBattlerTarget].hp == gBattleMons[gBattlerTarget].maxHP)
         gBattlescriptCurrInstr = failPtr;
     else
-        gBattlescriptCurrInstr += 6;
+        gBattlescriptCurrInstr += 1 + SCRIPT_PTR_SIZE + 1;
 }
 
 static void Cmd_trymirrormove(void)
@@ -6799,7 +6811,7 @@ static void Cmd_trysetrest(void)
         gBattleMons[gBattlerTarget].status1 = STATUS1_SLEEP_TURN(3);
         BtlController_EmitSetMonData(B_COMM_TO_CONTROLLER, REQUEST_STATUS_BATTLE, 0, sizeof(gBattleMons[gActiveBattler].status1), &gBattleMons[gActiveBattler].status1);
         MarkBattlerForControllerExec(gActiveBattler);
-        gBattlescriptCurrInstr += 5;
+        gBattlescriptCurrInstr += CMD_ARGS_PTR;
     }
 }
 
@@ -6808,7 +6820,7 @@ static void Cmd_jumpifnotfirstturn(void)
     const u8 *failJump = T1_READ_PTR(gBattlescriptCurrInstr + 1);
 
     if (gDisableStructs[gBattlerAttacker].isFirstTurn)
-        gBattlescriptCurrInstr += 5;
+        gBattlescriptCurrInstr += CMD_ARGS_PTR;
     else
         gBattlescriptCurrInstr = failJump;
 }
@@ -6863,7 +6875,7 @@ static void Cmd_jumpifcantmakeasleep(void)
     }
     else
     {
-        gBattlescriptCurrInstr += 5;
+        gBattlescriptCurrInstr += CMD_ARGS_PTR;
     }
 }
 
@@ -6907,7 +6919,7 @@ static void Cmd_stockpiletobasedamage(void)
         }
 
         gDisableStructs[gBattlerAttacker].stockpileCounter = 0;
-        gBattlescriptCurrInstr += 5;
+        gBattlescriptCurrInstr += CMD_ARGS_PTR;
     }
 }
 
@@ -6937,7 +6949,7 @@ static void Cmd_stockpiletohpheal(void)
 
         gBattleScripting.animTurn = gDisableStructs[gBattlerAttacker].stockpileCounter;
         gDisableStructs[gBattlerAttacker].stockpileCounter = 0;
-        gBattlescriptCurrInstr += 5;
+        gBattlescriptCurrInstr += CMD_ARGS_PTR;
         gBattlerTarget = gBattlerAttacker;
     }
 }
@@ -7121,7 +7133,7 @@ static void Cmd_statbuffchange(void)
 {
     const u8 *jumpPtr = T1_READ_PTR(gBattlescriptCurrInstr + 2);
     if (ChangeStatBuffs(gBattleScripting.statChanger & 0xF0, GET_STAT_BUFF_ID(gBattleScripting.statChanger), gBattlescriptCurrInstr[1], jumpPtr) == STAT_CHANGE_WORKED)
-        gBattlescriptCurrInstr += 6;
+        gBattlescriptCurrInstr += CMD_ARGS_BYTE_PTR;
 }
 
 // Haze
@@ -7463,7 +7475,7 @@ static void Cmd_tryconversiontypechange(void)
         SET_BATTLER_TYPE(gBattlerAttacker, moveType);
         PREPARE_TYPE_BUFFER(gBattleTextBuff1, moveType);
 
-        gBattlescriptCurrInstr += 5;
+        gBattlescriptCurrInstr += CMD_ARGS_PTR;
     }
 }
 
@@ -7579,7 +7591,7 @@ static void Cmd_tryKO(void)
                 gBattleMoveDamage = gBattleMons[gBattlerTarget].hp;
                 gMoveResultFlags |= MOVE_RESULT_ONE_HIT_KO;
             }
-            gBattlescriptCurrInstr += 5;
+            gBattlescriptCurrInstr += CMD_ARGS_PTR;
         }
         else
         {
@@ -7711,7 +7723,7 @@ static void Cmd_tryinfatuating(void)
         else
         {
             gBattleMons[gBattlerTarget].status2 |= STATUS2_INFATUATED_WITH(gBattlerAttacker);
-            gBattlescriptCurrInstr += 5;
+            gBattlescriptCurrInstr += CMD_ARGS_PTR;
         }
     }
 }
@@ -7893,7 +7905,7 @@ static void Cmd_mimicattackcopy(void)
             PREPARE_MOVE_BUFFER(gBattleTextBuff1, gLastMoves[gBattlerTarget])
 
             gDisableStructs[gBattlerAttacker].mimickedMoves |= gBitTable[gCurrMovePos];
-            gBattlescriptCurrInstr += 5;
+            gBattlescriptCurrInstr += CMD_ARGS_PTR;
         }
         else
         {
@@ -7976,7 +7988,7 @@ static void Cmd_counterdamagecalculator(void)
         else
             gBattlerTarget = gProtectStructs[gBattlerAttacker].physicalBattlerId;
 
-        gBattlescriptCurrInstr += 5;
+        gBattlescriptCurrInstr += CMD_ARGS_PTR;
     }
     else
     {
@@ -8000,7 +8012,7 @@ static void Cmd_mirrorcoatdamagecalculator(void)
         else
             gBattlerTarget = gProtectStructs[gBattlerAttacker].specialBattlerId;
 
-        gBattlescriptCurrInstr += 5;
+        gBattlescriptCurrInstr += CMD_ARGS_PTR;
     }
     else
     {
@@ -8026,7 +8038,7 @@ static void Cmd_disablelastusedattack(void)
         gDisableStructs[gBattlerTarget].disabledMove = gBattleMons[gBattlerTarget].moves[i];
         gDisableStructs[gBattlerTarget].disableTimer = (Random() & 3) + 2;
         gDisableStructs[gBattlerTarget].disableTimerStartValue = gDisableStructs[gBattlerTarget].disableTimer; // used to save the random amount of turns?
-        gBattlescriptCurrInstr += 5;
+        gBattlescriptCurrInstr += CMD_ARGS_PTR;
     }
     else
     {
@@ -8058,7 +8070,7 @@ static void Cmd_trysetencore(void)
         gDisableStructs[gBattlerTarget].encoredMovePos = i;
         gDisableStructs[gBattlerTarget].encoreTimer = (Random() & 3) + 3;
         gDisableStructs[gBattlerTarget].encoreTimerStartValue = gDisableStructs[gBattlerTarget].encoreTimer;
-        gBattlescriptCurrInstr += 5;
+        gBattlescriptCurrInstr += CMD_ARGS_PTR;
     }
     else
     {
@@ -8082,7 +8094,7 @@ static void Cmd_painsplitdmgcalc(void)
         gBattleMoveDamage = gBattleMons[gBattlerAttacker].hp - hpDiff;
         gSpecialStatuses[gBattlerTarget].shellBellDmg = IGNORE_SHELL_BELL;
 
-        gBattlescriptCurrInstr += 5;
+        gBattlescriptCurrInstr += CMD_ARGS_PTR;
     }
     else
     {
@@ -8120,7 +8132,7 @@ static void Cmd_settypetorandomresistance(void)
                 SET_BATTLER_TYPE(gBattlerAttacker, TYPE_EFFECT_DEF_TYPE(i));
                 PREPARE_TYPE_BUFFER(gBattleTextBuff1, TYPE_EFFECT_DEF_TYPE(i));
 
-                gBattlescriptCurrInstr += 5;
+                gBattlescriptCurrInstr += CMD_ARGS_PTR;
                 return;
             }
         }
@@ -8140,7 +8152,7 @@ static void Cmd_settypetorandomresistance(void)
                     SET_BATTLER_TYPE(gBattlerAttacker, TYPE_EFFECT_DEF_TYPE(rands));
                     PREPARE_TYPE_BUFFER(gBattleTextBuff1, TYPE_EFFECT_DEF_TYPE(rands))
 
-                    gBattlescriptCurrInstr += 5;
+                    gBattlescriptCurrInstr += CMD_ARGS_PTR;
                     return;
                 }
                 break;
@@ -8204,7 +8216,7 @@ static void Cmd_copymovepermanently(void)
 
             PREPARE_MOVE_BUFFER(gBattleTextBuff1, gLastPrintedMoves[gBattlerTarget])
 
-            gBattlescriptCurrInstr += 5;
+            gBattlescriptCurrInstr += CMD_ARGS_PTR;
         }
     }
     else
@@ -8277,7 +8289,7 @@ static void Cmd_trychoosesleeptalkmove(void)
     unusableMovesBits = CheckMoveLimitations(gBattlerAttacker, unusableMovesBits, ~MOVE_LIMITATION_PP);
     if (unusableMovesBits == ALL_MOVES_MASK) // all 4 moves cannot be chosen
     {
-        gBattlescriptCurrInstr += 5;
+        gBattlescriptCurrInstr += CMD_ARGS_PTR;
     }
     else // at least one move can be chosen
     {
@@ -8371,7 +8383,7 @@ static void Cmd_tryspiteppreduce(void)
                 MarkBattlerForControllerExec(gActiveBattler);
             }
 
-            gBattlescriptCurrInstr += 5;
+            gBattlescriptCurrInstr += CMD_ARGS_PTR;
 
             if (gBattleMons[gBattlerTarget].pp[i] == 0)
                 CancelMultiTurnMoves(gBattlerTarget);
@@ -8498,7 +8510,7 @@ static void Cmd_cursetarget(void)
         if (gBattleMoveDamage == 0)
             gBattleMoveDamage = 1;
 
-        gBattlescriptCurrInstr += 5;
+        gBattlescriptCurrInstr += CMD_ARGS_PTR;
     }
 }
 
@@ -8515,7 +8527,7 @@ static void Cmd_trysetspikes(void)
     {
         gSideStatuses[targetSide] |= SIDE_STATUS_SPIKES;
         gSideTimers[targetSide].spikesAmount++;
-        gBattlescriptCurrInstr += 5;
+        gBattlescriptCurrInstr += CMD_ARGS_PTR;
     }
 }
 
@@ -8550,7 +8562,7 @@ static void Cmd_trysetperishsong(void)
     if (notAffectedCount == gBattlersCount)
         gBattlescriptCurrInstr = T1_READ_PTR(gBattlescriptCurrInstr + 1);
     else
-        gBattlescriptCurrInstr += 5;
+        gBattlescriptCurrInstr += CMD_ARGS_PTR;
 }
 
 static void Cmd_rolloutdamagecalculation(void)
@@ -8594,7 +8606,7 @@ static void Cmd_jumpifconfusedandstatmaxed(void)
         && gBattleMons[gBattlerTarget].statStages[gBattlescriptCurrInstr[1]] == MAX_STAT_STAGE)
         gBattlescriptCurrInstr = T1_READ_PTR(gBattlescriptCurrInstr + 2);
     else
-        gBattlescriptCurrInstr += 6;
+        gBattlescriptCurrInstr += CMD_ARGS_BYTE_PTR;
 }
 
 static void Cmd_furycuttercalc(void)
@@ -8774,7 +8786,7 @@ static void Cmd_jumpifnopursuitswitchdmg(void)
 
         gCurrentMove = MOVE_PURSUIT;
         gCurrMovePos = gChosenMovePos = *(gBattleStruct->chosenMovePositions + gBattlerTarget);
-        gBattlescriptCurrInstr += 5;
+        gBattlescriptCurrInstr += CMD_ARGS_PTR;
         gBattleScripting.animTurn = 1;
         gHitMarker &= ~HITMARKER_ATTACKSTRING_PRINTED;
     }
@@ -8817,7 +8829,7 @@ static void Cmd_maxattackhalvehp(void)
         if (gBattleMoveDamage == 0)
             gBattleMoveDamage = 1;
 
-        gBattlescriptCurrInstr += 5;
+        gBattlescriptCurrInstr += CMD_ARGS_PTR;
     }
     else
     {
@@ -8835,7 +8847,7 @@ static void Cmd_copyfoestats(void)
         gBattleMons[gBattlerAttacker].statStages[i] = gBattleMons[gBattlerTarget].statStages[i];
     }
 
-    gBattlescriptCurrInstr += 5; // Has an unused jump ptr(possibly for a failed attempt) parameter.
+    gBattlescriptCurrInstr += CMD_ARGS_PTR; // Has an unused jump ptr(possibly for a failed attempt) parameter.
 }
 
 static void Cmd_rapidspinfree(void)
@@ -8898,7 +8910,7 @@ static void Cmd_recoverbasedonsunlight(void)
             gBattleMoveDamage = 1;
         gBattleMoveDamage *= -1;
 
-        gBattlescriptCurrInstr += 5;
+        gBattlescriptCurrInstr += CMD_ARGS_PTR;
     }
     else
     {
@@ -8970,7 +8982,7 @@ static void Cmd_trysetfutureattack(void)
         else
             gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_FUTURE_SIGHT;
 
-        gBattlescriptCurrInstr += 5;
+        gBattlescriptCurrInstr += CMD_ARGS_PTR;
     }
 }
 
@@ -9003,7 +9015,7 @@ static void Cmd_trydobeatup(void)
         {
             PREPARE_MON_NICK_WITH_PREFIX_BUFFER(gBattleTextBuff1, gBattlerAttacker, gBattleCommunication[0])
 
-            gBattlescriptCurrInstr += 9;
+            gBattlescriptCurrInstr += CMD_ARGS_2PTR;
 
             gBattleMoveDamage = gSpeciesInfo[GetMonData(&party[gBattleCommunication[0]], MON_DATA_SPECIES)].baseAttack;
             gBattleMoveDamage *= gBattleMoves[gCurrentMove].power;
@@ -9021,7 +9033,7 @@ static void Cmd_trydobeatup(void)
         }
         else
         {
-            gBattlescriptCurrInstr = T1_READ_PTR(gBattlescriptCurrInstr + 5);
+            gBattlescriptCurrInstr = T1_READ_PTR(gBattlescriptCurrInstr + 1 + SCRIPT_PTR_SIZE);
         }
     }
 }
@@ -9105,7 +9117,7 @@ static void Cmd_trymemento(void)
         gBattleMoveDamage = gBattleMons[gActiveBattler].hp;
         BtlController_EmitHealthBarUpdate(B_COMM_TO_CONTROLLER, INSTANT_HP_BAR_DROP);
         MarkBattlerForControllerExec(gActiveBattler);
-        gBattlescriptCurrInstr += 5;
+        gBattlescriptCurrInstr += CMD_ARGS_PTR;
     }
 }
 
@@ -9141,7 +9153,7 @@ static void Cmd_cureifburnedparalysedorpoisoned(void)
     if (gBattleMons[gBattlerAttacker].status1 & (STATUS1_POISON | STATUS1_BURN | STATUS1_PARALYSIS | STATUS1_TOXIC_POISON))
     {
         gBattleMons[gBattlerAttacker].status1 = 0;
-        gBattlescriptCurrInstr += 5;
+        gBattlescriptCurrInstr += CMD_ARGS_PTR;
         gActiveBattler = gBattlerAttacker;
         BtlController_EmitSetMonData(B_COMM_TO_CONTROLLER, REQUEST_STATUS_BATTLE, 0, sizeof(gBattleMons[gActiveBattler].status1), &gBattleMons[gActiveBattler].status1);
         MarkBattlerForControllerExec(gActiveBattler);
@@ -9161,14 +9173,14 @@ static void Cmd_settorment(void)
     else
     {
         gBattleMons[gBattlerTarget].status2 |= STATUS2_TORMENT;
-        gBattlescriptCurrInstr += 5;
+        gBattlescriptCurrInstr += CMD_ARGS_PTR;
     }
 }
 
 static void Cmd_jumpifnodamage(void)
 {
     if (gProtectStructs[gBattlerAttacker].physicalDmg || gProtectStructs[gBattlerAttacker].specialDmg)
-        gBattlescriptCurrInstr += 5;
+        gBattlescriptCurrInstr += CMD_ARGS_PTR;
     else
         gBattlescriptCurrInstr = T1_READ_PTR(gBattlescriptCurrInstr + 1);
 }
@@ -9179,7 +9191,7 @@ static void Cmd_settaunt(void)
     {
         gDisableStructs[gBattlerTarget].tauntTimer = 2;
         gDisableStructs[gBattlerTarget].tauntTimer2 = 2;
-        gBattlescriptCurrInstr += 5;
+        gBattlescriptCurrInstr += CMD_ARGS_PTR;
     }
     else
     {
@@ -9197,7 +9209,7 @@ static void Cmd_trysethelpinghand(void)
         && !gProtectStructs[gBattlerTarget].helpingHand)
     {
         gProtectStructs[gBattlerTarget].helpingHand = 1;
-        gBattlescriptCurrInstr += 5;
+        gBattlescriptCurrInstr += CMD_ARGS_PTR;
     }
     else
     {
@@ -9278,7 +9290,7 @@ static void Cmd_tryswapitems(void)
             *(u8 *)((u8 *)(&gBattleStruct->choicedMove[gBattlerAttacker]) + 0) = 0;
             *(u8 *)((u8 *)(&gBattleStruct->choicedMove[gBattlerAttacker]) + 1) = 0;
 
-            gBattlescriptCurrInstr += 5;
+            gBattlescriptCurrInstr += CMD_ARGS_PTR;
 
             PREPARE_ITEM_BUFFER(gBattleTextBuff1, *newItemAtk)
             PREPARE_ITEM_BUFFER(gBattleTextBuff2, oldItemAtk)
@@ -9301,7 +9313,7 @@ static void Cmd_trycopyability(void)
     {
         gBattleMons[gBattlerAttacker].ability = gBattleMons[gBattlerTarget].ability;
         gLastUsedAbility = gBattleMons[gBattlerTarget].ability;
-        gBattlescriptCurrInstr += 5;
+        gBattlescriptCurrInstr += CMD_ARGS_PTR;
     }
     else
     {
@@ -9318,7 +9330,7 @@ static void Cmd_trywish(void)
         {
             gWishFutureKnock.wishCounter[gBattlerAttacker] = 2;
             gWishFutureKnock.wishMonId[gBattlerAttacker] = gBattlerPartyIndexes[gBattlerAttacker];
-            gBattlescriptCurrInstr += 6;
+            gBattlescriptCurrInstr += CMD_ARGS_BYTE_PTR;
         }
         else
         {
@@ -9336,7 +9348,7 @@ static void Cmd_trywish(void)
         if (gBattleMons[gBattlerTarget].hp == gBattleMons[gBattlerTarget].maxHP)
             gBattlescriptCurrInstr = T1_READ_PTR(gBattlescriptCurrInstr + 2);
         else
-            gBattlescriptCurrInstr += 6;
+            gBattlescriptCurrInstr += CMD_ARGS_BYTE_PTR;
 
         break;
     }
@@ -9352,7 +9364,7 @@ static void Cmd_trysetroots(void)
     else
     {
         gStatuses3[gBattlerAttacker] |= STATUS3_ROOTED;
-        gBattlescriptCurrInstr += 5;
+        gBattlescriptCurrInstr += CMD_ARGS_PTR;
     }
 }
 
@@ -9379,7 +9391,7 @@ static void Cmd_setyawn(void)
     else
     {
         gStatuses3[gBattlerTarget] |= STATUS3_YAWN_TURN(2);
-        gBattlescriptCurrInstr += 5;
+        gBattlescriptCurrInstr += CMD_ARGS_PTR;
     }
 }
 
@@ -9392,7 +9404,7 @@ static void Cmd_setdamagetohealthdifference(void)
     else
     {
         gBattleMoveDamage = gBattleMons[gBattlerTarget].hp - gBattleMons[gBattlerAttacker].hp;
-        gBattlescriptCurrInstr += 5;
+        gBattlescriptCurrInstr += CMD_ARGS_PTR;
     }
 }
 
@@ -9425,7 +9437,7 @@ static void Cmd_tryswapabilities(void)
         gBattleMons[gBattlerAttacker].ability = gBattleMons[gBattlerTarget].ability;
         gBattleMons[gBattlerTarget].ability = abilityAtk;
 
-            gBattlescriptCurrInstr += 5;
+            gBattlescriptCurrInstr += CMD_ARGS_PTR;
     }
 }
 
@@ -9461,7 +9473,7 @@ static void Cmd_tryimprison(void)
                 if (attackerMoveId != MAX_MON_MOVES)
                 {
                     gStatuses3[gBattlerAttacker] |= STATUS3_IMPRISONED_OTHERS;
-                    gBattlescriptCurrInstr += 5;
+                    gBattlescriptCurrInstr += CMD_ARGS_PTR;
                     break;
                 }
             }
@@ -9480,7 +9492,7 @@ static void Cmd_trysetgrudge(void)
     else
     {
         gStatuses3[gBattlerAttacker] |= STATUS3_GRUDGE;
-        gBattlescriptCurrInstr += 5;
+        gBattlescriptCurrInstr += CMD_ARGS_PTR;
     }
 }
 
@@ -9546,7 +9558,7 @@ static void Cmd_assistattackselect(void)
         gHitMarker &= ~HITMARKER_ATTACKSTRING_PRINTED;
         gCalledMove = validMoves[((Random() & 0xFF) * chooseableMovesNo) >> 8];
         gBattlerTarget = GetMoveTarget(gCalledMove, NO_TARGET_OVERRIDE);
-        gBattlescriptCurrInstr += 5;
+        gBattlescriptCurrInstr += CMD_ARGS_PTR;
     }
     else
     {
@@ -9565,7 +9577,7 @@ static void Cmd_trysetmagiccoat(void)
     else
     {
         gProtectStructs[gBattlerAttacker].bounceMove = TRUE;
-        gBattlescriptCurrInstr += 5;
+        gBattlescriptCurrInstr += CMD_ARGS_PTR;
     }
 }
 
@@ -9580,7 +9592,7 @@ static void Cmd_trysetsnatch(void)
     else
     {
         gProtectStructs[gBattlerAttacker].stealMove = 1;
-        gBattlescriptCurrInstr += 5;
+        gBattlescriptCurrInstr += CMD_ARGS_PTR;
     }
 }
 
@@ -9604,7 +9616,7 @@ static void Cmd_trygetintimidatetarget(void)
     if (gBattlerTarget >= gBattlersCount)
         gBattlescriptCurrInstr = T1_READ_PTR(gBattlescriptCurrInstr + 1);
     else
-        gBattlescriptCurrInstr += 5;
+        gBattlescriptCurrInstr += CMD_ARGS_PTR;
 }
 
 static void Cmd_switchoutabilities(void)
@@ -9633,7 +9645,7 @@ static void Cmd_jumpifhasnohp(void)
     if (gBattleMons[gActiveBattler].hp == 0)
         gBattlescriptCurrInstr = T1_READ_PTR(gBattlescriptCurrInstr + 2);
     else
-        gBattlescriptCurrInstr += 6;
+        gBattlescriptCurrInstr += CMD_ARGS_BYTE_PTR;
 }
 
 static void Cmd_getsecretpowereffect(void)
@@ -9799,7 +9811,7 @@ static void Cmd_settypebasedhalvers(void)
     }
 
     if (worked)
-        gBattlescriptCurrInstr += 5;
+        gBattlescriptCurrInstr += CMD_ARGS_PTR;
     else
         gBattlescriptCurrInstr = T1_READ_PTR(gBattlescriptCurrInstr + 1);
 }
@@ -9840,7 +9852,7 @@ static void Cmd_tryrecycleitem(void)
         BtlController_EmitSetMonData(B_COMM_TO_CONTROLLER, REQUEST_HELDITEM_BATTLE, 0, sizeof(gBattleMons[gActiveBattler].item), &gBattleMons[gActiveBattler].item);
         MarkBattlerForControllerExec(gActiveBattler);
 
-        gBattlescriptCurrInstr += 5;
+        gBattlescriptCurrInstr += CMD_ARGS_PTR;
     }
     else
     {
@@ -9855,7 +9867,7 @@ static void Cmd_settypetoenvironment(void)
         SET_BATTLER_TYPE(gBattlerAttacker, sEnvironmentToType[gBattleEnvironment]);
         PREPARE_TYPE_BUFFER(gBattleTextBuff1, sEnvironmentToType[gBattleEnvironment]);
 
-        gBattlescriptCurrInstr += 5;
+        gBattlescriptCurrInstr += CMD_ARGS_PTR;
     }
     else
     {
@@ -9875,7 +9887,7 @@ static void Cmd_pursuitdoubles(void)
     {
         gActionsByTurnOrder[gActiveBattler] = B_ACTION_TRY_FINISH;
         gCurrentMove = MOVE_PURSUIT;
-        gBattlescriptCurrInstr += 5;
+        gBattlescriptCurrInstr += CMD_ARGS_PTR;
         gBattleScripting.animTurn = 1;
         gBattleScripting.pursuitDoublesAttacker = gBattlerAttacker;
         gBattlerAttacker = gActiveBattler;
@@ -10116,7 +10128,7 @@ static void Cmd_trysetcaughtmondexflags(void)
     else
     {
         HandleSetPokedexFlag(SpeciesToNationalPokedexNum(species), FLAG_SET_CAUGHT, personality);
-        gBattlescriptCurrInstr += 5;
+        gBattlescriptCurrInstr += CMD_ARGS_PTR;
     }
 }
 
@@ -10308,7 +10320,7 @@ static void Cmd_trygivecaughtmonnick(void)
         break;
     case 4:
         if (CalculatePlayerPartyCount() == PARTY_SIZE)
-            gBattlescriptCurrInstr += 5;
+            gBattlescriptCurrInstr += CMD_ARGS_PTR;
         else
             gBattlescriptCurrInstr = T1_READ_PTR(gBattlescriptCurrInstr + 1);
         break;

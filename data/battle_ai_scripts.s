@@ -15,38 +15,38 @@
 
 	.align 2
 gBattleAI_ScriptsTable::
-	.int AI_CheckBadMove          /* AI_SCRIPT_CHECK_BAD_MOVE*/
-	.int AI_TryToFaint            /* AI_SCRIPT_TRY_TO_FAINT*/
-	.int AI_CheckViability        /* AI_SCRIPT_CHECK_VIABILITY*/
-	.int AI_SetupFirstTurn        /* AI_SCRIPT_SETUP_FIRST_TURN*/
-	.int AI_Risky                 /* AI_SCRIPT_RISKY*/
-	.int AI_PreferPowerExtremes   /* AI_SCRIPT_PREFER_POWER_EXTREMES*/
-	.int AI_PreferBatonPass       /* AI_SCRIPT_PREFER_BATON_PASS*/
-	.int AI_DoubleBattle 	        /* AI_SCRIPT_DOUBLE_BATTLE*/
-	.int AI_HPAware               /* AI_SCRIPT_HP_AWARE*/
-	.int AI_TrySunnyDayStart      /* AI_SCRIPT_TRY_SUNNY_DAY_START*/
-	.int AI_Ret
-	.int AI_Ret
-	.int AI_Ret
-	.int AI_Ret
-	.int AI_Ret
-	.int AI_Ret
-	.int AI_Ret
-	.int AI_Ret
-	.int AI_Ret
-	.int AI_Ret
-	.int AI_Ret
-	.int AI_Ret
-	.int AI_Ret
-	.int AI_Ret
-	.int AI_Ret
-	.int AI_Ret
-	.int AI_Ret
-	.int AI_Ret
-	.int AI_Ret
-	.int AI_Roaming               /* AI_SCRIPT_ROAMING*/
-	.int AI_Safari                /* AI_SCRIPT_SAFARI*/
-	.int AI_FirstBattle           /* AI_SCRIPT_FIRST_BATTLE*/
+	emit_ptr AI_CheckBadMove          /* AI_SCRIPT_CHECK_BAD_MOVE*/
+	emit_ptr AI_TryToFaint            /* AI_SCRIPT_TRY_TO_FAINT*/
+	emit_ptr AI_CheckViability        /* AI_SCRIPT_CHECK_VIABILITY*/
+	emit_ptr AI_SetupFirstTurn        /* AI_SCRIPT_SETUP_FIRST_TURN*/
+	emit_ptr AI_Risky                 /* AI_SCRIPT_RISKY*/
+	emit_ptr AI_PreferPowerExtremes   /* AI_SCRIPT_PREFER_POWER_EXTREMES*/
+	emit_ptr AI_PreferBatonPass       /* AI_SCRIPT_PREFER_BATON_PASS*/
+	emit_ptr AI_DoubleBattle 	        /* AI_SCRIPT_DOUBLE_BATTLE*/
+	emit_ptr AI_HPAware               /* AI_SCRIPT_HP_AWARE*/
+	emit_ptr AI_TrySunnyDayStart      /* AI_SCRIPT_TRY_SUNNY_DAY_START*/
+	emit_ptr AI_Ret
+	emit_ptr AI_Ret
+	emit_ptr AI_Ret
+	emit_ptr AI_Ret
+	emit_ptr AI_Ret
+	emit_ptr AI_Ret
+	emit_ptr AI_Ret
+	emit_ptr AI_Ret
+	emit_ptr AI_Ret
+	emit_ptr AI_Ret
+	emit_ptr AI_Ret
+	emit_ptr AI_Ret
+	emit_ptr AI_Ret
+	emit_ptr AI_Ret
+	emit_ptr AI_Ret
+	emit_ptr AI_Ret
+	emit_ptr AI_Ret
+	emit_ptr AI_Ret
+	emit_ptr AI_Ret
+	emit_ptr AI_Roaming               /* AI_SCRIPT_ROAMING*/
+	emit_ptr AI_Safari                /* AI_SCRIPT_SAFARI*/
+	emit_ptr AI_FirstBattle           /* AI_SCRIPT_FIRST_BATTLE*/
 
 AI_CheckBadMove:
 	if_target_is_ally AI_Ret

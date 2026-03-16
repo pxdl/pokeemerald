@@ -667,7 +667,7 @@ static void Cmd_if_random_less_than(void)
     if (random % 256 < gAIScriptPtr[1])
         gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 2);
     else
-        gAIScriptPtr += 6;
+        gAIScriptPtr += 2 + SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_if_random_greater_than(void)
@@ -677,7 +677,7 @@ static void Cmd_if_random_greater_than(void)
     if (random % 256 > gAIScriptPtr[1])
         gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 2);
     else
-        gAIScriptPtr += 6;
+        gAIScriptPtr += 2 + SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_if_random_equal(void)
@@ -687,7 +687,7 @@ static void Cmd_if_random_equal(void)
     if (random % 256 == gAIScriptPtr[1])
         gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 2);
     else
-        gAIScriptPtr += 6;
+        gAIScriptPtr += 2 + SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_if_random_not_equal(void)
@@ -697,7 +697,7 @@ static void Cmd_if_random_not_equal(void)
     if (random % 256 != gAIScriptPtr[1])
         gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 2);
     else
-        gAIScriptPtr += 6;
+        gAIScriptPtr += 2 + SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_score(void)
@@ -722,7 +722,7 @@ static void Cmd_if_hp_less_than(void)
     if ((u32)(100 * gBattleMons[battler].hp / gBattleMons[battler].maxHP) < gAIScriptPtr[2])
         gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 3);
     else
-        gAIScriptPtr += 7;
+        gAIScriptPtr += 3 + SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_if_hp_more_than(void)
@@ -737,7 +737,7 @@ static void Cmd_if_hp_more_than(void)
     if ((u32)(100 * gBattleMons[battler].hp / gBattleMons[battler].maxHP) > gAIScriptPtr[2])
         gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 3);
     else
-        gAIScriptPtr += 7;
+        gAIScriptPtr += 3 + SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_if_hp_equal(void)
@@ -752,7 +752,7 @@ static void Cmd_if_hp_equal(void)
     if ((u32)(100 * gBattleMons[battler].hp / gBattleMons[battler].maxHP) == gAIScriptPtr[2])
         gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 3);
     else
-        gAIScriptPtr += 7;
+        gAIScriptPtr += 3 + SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_if_hp_not_equal(void)
@@ -767,7 +767,7 @@ static void Cmd_if_hp_not_equal(void)
     if ((u32)(100 * gBattleMons[battler].hp / gBattleMons[battler].maxHP) != gAIScriptPtr[2])
         gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 3);
     else
-        gAIScriptPtr += 7;
+        gAIScriptPtr += 3 + SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_if_status(void)
@@ -785,7 +785,7 @@ static void Cmd_if_status(void)
     if (gBattleMons[battler].status1 & status)
         gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 6);
     else
-        gAIScriptPtr += 10;
+        gAIScriptPtr += 6 + SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_if_not_status(void)
@@ -803,7 +803,7 @@ static void Cmd_if_not_status(void)
     if (!(gBattleMons[battler].status1 & status))
         gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 6);
     else
-        gAIScriptPtr += 10;
+        gAIScriptPtr += 6 + SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_if_status2(void)
@@ -821,7 +821,7 @@ static void Cmd_if_status2(void)
     if ((gBattleMons[battler].status2 & status))
         gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 6);
     else
-        gAIScriptPtr += 10;
+        gAIScriptPtr += 6 + SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_if_not_status2(void)
@@ -839,7 +839,7 @@ static void Cmd_if_not_status2(void)
     if (!(gBattleMons[battler].status2 & status))
         gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 6);
     else
-        gAIScriptPtr += 10;
+        gAIScriptPtr += 6 + SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_if_status3(void)
@@ -857,7 +857,7 @@ static void Cmd_if_status3(void)
     if (gStatuses3[battler] & status)
         gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 6);
     else
-        gAIScriptPtr += 10;
+        gAIScriptPtr += 6 + SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_if_not_status3(void)
@@ -875,7 +875,7 @@ static void Cmd_if_not_status3(void)
     if (!(gStatuses3[battler] & status))
         gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 6);
     else
-        gAIScriptPtr += 10;
+        gAIScriptPtr += 6 + SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_if_side_affecting(void)
@@ -894,7 +894,7 @@ static void Cmd_if_side_affecting(void)
     if (gSideStatuses[side] & status)
         gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 6);
     else
-        gAIScriptPtr += 10;
+        gAIScriptPtr += 6 + SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_if_not_side_affecting(void)
@@ -913,7 +913,7 @@ static void Cmd_if_not_side_affecting(void)
     if (!(gSideStatuses[side] & status))
         gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 6);
     else
-        gAIScriptPtr += 10;
+        gAIScriptPtr += 6 + SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_if_less_than(void)
@@ -921,7 +921,7 @@ static void Cmd_if_less_than(void)
     if (AI_THINKING_STRUCT->funcResult < gAIScriptPtr[1])
         gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 2);
     else
-        gAIScriptPtr += 6;
+        gAIScriptPtr += 2 + SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_if_more_than(void)
@@ -929,7 +929,7 @@ static void Cmd_if_more_than(void)
     if (AI_THINKING_STRUCT->funcResult > gAIScriptPtr[1])
         gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 2);
     else
-        gAIScriptPtr += 6;
+        gAIScriptPtr += 2 + SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_if_equal(void)
@@ -937,7 +937,7 @@ static void Cmd_if_equal(void)
     if (AI_THINKING_STRUCT->funcResult == gAIScriptPtr[1])
         gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 2);
     else
-        gAIScriptPtr += 6;
+        gAIScriptPtr += 2 + SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_if_not_equal(void)
@@ -945,7 +945,7 @@ static void Cmd_if_not_equal(void)
     if (AI_THINKING_STRUCT->funcResult != gAIScriptPtr[1])
         gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 2);
     else
-        gAIScriptPtr += 6;
+        gAIScriptPtr += 2 + SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_if_less_than_ptr(void)
@@ -953,9 +953,9 @@ static void Cmd_if_less_than_ptr(void)
     const u8 *value = T1_READ_PTR(gAIScriptPtr + 1);
 
     if (AI_THINKING_STRUCT->funcResult < *value)
-        gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 5);
+        gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 1 + SCRIPT_PTR_SIZE);
     else
-        gAIScriptPtr += 9;
+        gAIScriptPtr += 1 + 2 * SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_if_more_than_ptr(void)
@@ -963,9 +963,9 @@ static void Cmd_if_more_than_ptr(void)
     const u8 *value = T1_READ_PTR(gAIScriptPtr + 1);
 
     if (AI_THINKING_STRUCT->funcResult > *value)
-        gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 5);
+        gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 1 + SCRIPT_PTR_SIZE);
     else
-        gAIScriptPtr += 9;
+        gAIScriptPtr += 1 + 2 * SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_if_equal_ptr(void)
@@ -973,9 +973,9 @@ static void Cmd_if_equal_ptr(void)
     const u8 *value = T1_READ_PTR(gAIScriptPtr + 1);
 
     if (AI_THINKING_STRUCT->funcResult == *value)
-        gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 5);
+        gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 1 + SCRIPT_PTR_SIZE);
     else
-        gAIScriptPtr += 9;
+        gAIScriptPtr += 1 + 2 * SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_if_not_equal_ptr(void)
@@ -983,9 +983,9 @@ static void Cmd_if_not_equal_ptr(void)
     const u8 *value = T1_READ_PTR(gAIScriptPtr + 1);
 
     if (AI_THINKING_STRUCT->funcResult != *value)
-        gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 5);
+        gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 1 + SCRIPT_PTR_SIZE);
     else
-        gAIScriptPtr += 9;
+        gAIScriptPtr += 1 + 2 * SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_if_move(void)
@@ -995,7 +995,7 @@ static void Cmd_if_move(void)
     if (AI_THINKING_STRUCT->moveConsidered == move)
         gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 3);
     else
-        gAIScriptPtr += 7;
+        gAIScriptPtr += 3 + SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_if_not_move(void)
@@ -1005,7 +1005,7 @@ static void Cmd_if_not_move(void)
     if (AI_THINKING_STRUCT->moveConsidered != move)
         gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 3);
     else
-        gAIScriptPtr += 7;
+        gAIScriptPtr += 3 + SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_if_in_bytes(void)
@@ -1016,12 +1016,12 @@ static void Cmd_if_in_bytes(void)
     {
         if (AI_THINKING_STRUCT->funcResult == *ptr)
         {
-            gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 5);
+            gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 1 + SCRIPT_PTR_SIZE);
             return;
         }
         ptr++;
     }
-    gAIScriptPtr += 9;
+    gAIScriptPtr += 1 + 2 * SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_if_not_in_bytes(void)
@@ -1032,12 +1032,12 @@ static void Cmd_if_not_in_bytes(void)
     {
         if (AI_THINKING_STRUCT->funcResult == *ptr)
         {
-            gAIScriptPtr += 9;
+            gAIScriptPtr += 1 + 2 * SCRIPT_PTR_SIZE;
             return;
         }
         ptr++;
     }
-    gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 5);
+    gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 1 + SCRIPT_PTR_SIZE);
 }
 
 static void Cmd_if_in_hwords(void)
@@ -1048,12 +1048,12 @@ static void Cmd_if_in_hwords(void)
     {
         if (AI_THINKING_STRUCT->funcResult == *ptr)
         {
-            gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 5);
+            gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 1 + SCRIPT_PTR_SIZE);
             return;
         }
         ptr++;
     }
-    gAIScriptPtr += 9;
+    gAIScriptPtr += 1 + 2 * SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_if_not_in_hwords(void)
@@ -1064,12 +1064,12 @@ static void Cmd_if_not_in_hwords(void)
     {
         if (AI_THINKING_STRUCT->funcResult == *ptr)
         {
-            gAIScriptPtr += 9;
+            gAIScriptPtr += 1 + 2 * SCRIPT_PTR_SIZE;
             return;
         }
         ptr++;
     }
-    gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 5);
+    gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 1 + SCRIPT_PTR_SIZE);
 }
 
 static void Cmd_if_user_has_attacking_move(void)
@@ -1084,7 +1084,7 @@ static void Cmd_if_user_has_attacking_move(void)
     }
 
     if (i == MAX_MON_MOVES)
-        gAIScriptPtr += 5;
+        gAIScriptPtr += 1 + SCRIPT_PTR_SIZE;
     else
         gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 1);
 }
@@ -1101,7 +1101,7 @@ static void Cmd_if_user_has_no_attacking_moves(void)
     }
 
     if (i != MAX_MON_MOVES)
-        gAIScriptPtr += 5;
+        gAIScriptPtr += 1 + SCRIPT_PTR_SIZE;
     else
         gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 1);
 }
@@ -1254,7 +1254,7 @@ static void Cmd_if_equal_(void) // Same as if_equal.
     if (gAIScriptPtr[1] == AI_THINKING_STRUCT->funcResult)
         gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 2);
     else
-        gAIScriptPtr += 6;
+        gAIScriptPtr += 2 + SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_if_not_equal_(void) // Same as if_not_equal.
@@ -1262,7 +1262,7 @@ static void Cmd_if_not_equal_(void) // Same as if_not_equal.
     if (gAIScriptPtr[1] != AI_THINKING_STRUCT->funcResult)
         gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 2);
     else
-        gAIScriptPtr += 6;
+        gAIScriptPtr += 2 + SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_if_user_goes(void)
@@ -1270,7 +1270,7 @@ static void Cmd_if_user_goes(void)
     if (GetWhoStrikesFirst(sBattler_AI, gBattlerTarget, TRUE) == gAIScriptPtr[1])
         gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 2);
     else
-        gAIScriptPtr += 6;
+        gAIScriptPtr += 2 + SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_if_user_doesnt_go(void)
@@ -1278,7 +1278,7 @@ static void Cmd_if_user_doesnt_go(void)
     if (GetWhoStrikesFirst(sBattler_AI, gBattlerTarget, TRUE) != gAIScriptPtr[1])
         gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 2);
     else
-        gAIScriptPtr += 6;
+        gAIScriptPtr += 2 + SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_nop_2A(void)
@@ -1554,7 +1554,7 @@ static void Cmd_if_type_effectiveness(void)
     if (damageVar == gAIScriptPtr[1])
         gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 2);
     else
-        gAIScriptPtr += 6;
+        gAIScriptPtr += 2 + SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_nop_32(void)
@@ -1599,7 +1599,7 @@ static void Cmd_if_status_in_party(void)
         }
     }
 
-    gAIScriptPtr += 10;
+    gAIScriptPtr += 6 + SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_if_status_not_in_party(void)
@@ -1631,7 +1631,7 @@ static void Cmd_if_status_not_in_party(void)
 
         if (species != SPECIES_NONE && species != SPECIES_EGG && hp != 0 && status == statusToCompareTo)
         {
-            gAIScriptPtr += 10;
+            gAIScriptPtr += 6 + SCRIPT_PTR_SIZE;
             #ifdef UBFIX
             return;
             #endif
@@ -1660,7 +1660,7 @@ static void Cmd_if_effect(void)
     if (gBattleMoves[AI_THINKING_STRUCT->moveConsidered].effect == gAIScriptPtr[1])
         gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 2);
     else
-        gAIScriptPtr += 6;
+        gAIScriptPtr += 2 + SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_if_not_effect(void)
@@ -1668,7 +1668,7 @@ static void Cmd_if_not_effect(void)
     if (gBattleMoves[AI_THINKING_STRUCT->moveConsidered].effect != gAIScriptPtr[1])
         gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 2);
     else
-        gAIScriptPtr += 6;
+        gAIScriptPtr += 2 + SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_if_stat_level_less_than(void)
@@ -1683,7 +1683,7 @@ static void Cmd_if_stat_level_less_than(void)
     if (gBattleMons[battler].statStages[gAIScriptPtr[2]] < gAIScriptPtr[3])
         gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 4);
     else
-        gAIScriptPtr += 8;
+        gAIScriptPtr += 4 + SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_if_stat_level_more_than(void)
@@ -1698,7 +1698,7 @@ static void Cmd_if_stat_level_more_than(void)
     if (gBattleMons[battler].statStages[gAIScriptPtr[2]] > gAIScriptPtr[3])
         gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 4);
     else
-        gAIScriptPtr += 8;
+        gAIScriptPtr += 4 + SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_if_stat_level_equal(void)
@@ -1713,7 +1713,7 @@ static void Cmd_if_stat_level_equal(void)
     if (gBattleMons[battler].statStages[gAIScriptPtr[2]] == gAIScriptPtr[3])
         gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 4);
     else
-        gAIScriptPtr += 8;
+        gAIScriptPtr += 4 + SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_if_stat_level_not_equal(void)
@@ -1728,14 +1728,14 @@ static void Cmd_if_stat_level_not_equal(void)
     if (gBattleMons[battler].statStages[gAIScriptPtr[2]] != gAIScriptPtr[3])
         gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 4);
     else
-        gAIScriptPtr += 8;
+        gAIScriptPtr += 4 + SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_if_can_faint(void)
 {
     if (gBattleMoves[AI_THINKING_STRUCT->moveConsidered].power < 2)
     {
-        gAIScriptPtr += 5;
+        gAIScriptPtr += 1 + SCRIPT_PTR_SIZE;
         return;
     }
 
@@ -1757,14 +1757,14 @@ static void Cmd_if_can_faint(void)
     if (gBattleMons[gBattlerTarget].hp <= gBattleMoveDamage)
         gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 1);
     else
-        gAIScriptPtr += 5;
+        gAIScriptPtr += 1 + SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_if_cant_faint(void)
 {
     if (gBattleMoves[AI_THINKING_STRUCT->moveConsidered].power < 2)
     {
-        gAIScriptPtr += 5;
+        gAIScriptPtr += 1 + SCRIPT_PTR_SIZE;
         return;
     }
 
@@ -1788,7 +1788,7 @@ static void Cmd_if_cant_faint(void)
     if (gBattleMons[gBattlerTarget].hp > gBattleMoveDamage)
         gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 1);
     else
-        gAIScriptPtr += 5;
+        gAIScriptPtr += 1 + SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_if_has_move(void)
@@ -1805,14 +1805,14 @@ static void Cmd_if_has_move(void)
                 break;
         }
         if (i == MAX_MON_MOVES)
-            gAIScriptPtr += 8;
+            gAIScriptPtr += 4 + SCRIPT_PTR_SIZE;
         else
             gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 4);
         break;
     case AI_USER_PARTNER:
         if (gBattleMons[BATTLE_PARTNER(sBattler_AI)].hp == 0)
         {
-            gAIScriptPtr += 8;
+            gAIScriptPtr += 4 + SCRIPT_PTR_SIZE;
             break;
         }
         else
@@ -1824,7 +1824,7 @@ static void Cmd_if_has_move(void)
             }
         }
         if (i == MAX_MON_MOVES)
-            gAIScriptPtr += 8;
+            gAIScriptPtr += 4 + SCRIPT_PTR_SIZE;
         else
             gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 4);
         break;
@@ -1836,7 +1836,7 @@ static void Cmd_if_has_move(void)
                 break;
         }
         if (i == MAX_MON_MOVES)
-            gAIScriptPtr += 8;
+            gAIScriptPtr += 4 + SCRIPT_PTR_SIZE;
         else
             gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 4);
         break;
@@ -1858,7 +1858,7 @@ static void Cmd_if_doesnt_have_move(void)
                 break;
         }
         if (i != MAX_MON_MOVES)
-            gAIScriptPtr += 8;
+            gAIScriptPtr += 4 + SCRIPT_PTR_SIZE;
         else
             gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 4);
         break;
@@ -1870,7 +1870,7 @@ static void Cmd_if_doesnt_have_move(void)
                 break;
         }
         if (i != MAX_MON_MOVES)
-            gAIScriptPtr += 8;
+            gAIScriptPtr += 4 + SCRIPT_PTR_SIZE;
         else
             gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 4);
         break;
@@ -1891,7 +1891,7 @@ static void Cmd_if_has_move_with_effect(void)
                 break;
         }
         if (i == MAX_MON_MOVES)
-            gAIScriptPtr += 7;
+            gAIScriptPtr += 3 + SCRIPT_PTR_SIZE;
         else
             gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 3);
         break;
@@ -1909,7 +1909,7 @@ static void Cmd_if_has_move_with_effect(void)
             #endif
         }
         if (i == MAX_MON_MOVES)
-            gAIScriptPtr += 7;
+            gAIScriptPtr += 3 + SCRIPT_PTR_SIZE;
         else
             gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 3);
         break;
@@ -1930,7 +1930,7 @@ static void Cmd_if_doesnt_have_move_with_effect(void)
                 break;
         }
         if (i != MAX_MON_MOVES)
-            gAIScriptPtr += 7;
+            gAIScriptPtr += 3 + SCRIPT_PTR_SIZE;
         else
             gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 3);
         break;
@@ -1942,7 +1942,7 @@ static void Cmd_if_doesnt_have_move_with_effect(void)
                 break;
         }
         if (i != MAX_MON_MOVES)
-            gAIScriptPtr += 7;
+            gAIScriptPtr += 3 + SCRIPT_PTR_SIZE;
         else
             gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 3);
         break;
@@ -1961,20 +1961,20 @@ static void Cmd_if_any_move_disabled_or_encored(void)
     if (gAIScriptPtr[2] == 0)
     {
         if (gDisableStructs[battler].disabledMove == MOVE_NONE)
-            gAIScriptPtr += 7;
+            gAIScriptPtr += 3 + SCRIPT_PTR_SIZE;
         else
             gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 3);
     }
     else if (gAIScriptPtr[2] != 1)
     {
-        gAIScriptPtr += 7;
+        gAIScriptPtr += 3 + SCRIPT_PTR_SIZE;
     }
     else
     {
         if (gDisableStructs[battler].encoredMove != MOVE_NONE)
             gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 3);
         else
-            gAIScriptPtr += 7;
+            gAIScriptPtr += 3 + SCRIPT_PTR_SIZE;
     }
 }
 
@@ -1986,16 +1986,16 @@ static void Cmd_if_curr_move_disabled_or_encored(void)
         if (gDisableStructs[gActiveBattler].disabledMove == AI_THINKING_STRUCT->moveConsidered)
             gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 2);
         else
-            gAIScriptPtr += 6;
+            gAIScriptPtr += 2 + SCRIPT_PTR_SIZE;
         break;
     case 1:
         if (gDisableStructs[gActiveBattler].encoredMove == AI_THINKING_STRUCT->moveConsidered)
             gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 2);
         else
-            gAIScriptPtr += 6;
+            gAIScriptPtr += 2 + SCRIPT_PTR_SIZE;
         break;
     default:
-        gAIScriptPtr += 6;
+        gAIScriptPtr += 2 + SCRIPT_PTR_SIZE;
         break;
     }
 }
@@ -2012,7 +2012,7 @@ static void Cmd_if_random_safari_flee(void)
     if ((u8)(Random() % 100) < safariFleeRate)
         gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 1);
     else
-        gAIScriptPtr += 5;
+        gAIScriptPtr += 1 + SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_watch(void)
@@ -2061,7 +2061,7 @@ static void Cmd_if_holds_item(void)
 #endif
         gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 4);
     else
-        gAIScriptPtr += 8;
+        gAIScriptPtr += 4 + SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_get_gender(void)
@@ -2188,7 +2188,7 @@ static void Cmd_nop_57(void)
 
 static void Cmd_call(void)
 {
-    AIStackPushVar(gAIScriptPtr + 5);
+    AIStackPushVar(gAIScriptPtr + 1 + SCRIPT_PTR_SIZE);
     gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 1);
 }
 
@@ -2211,19 +2211,19 @@ static void Cmd_if_level_cond(void)
         if (gBattleMons[sBattler_AI].level > gBattleMons[gBattlerTarget].level)
             gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 2);
         else
-            gAIScriptPtr += 6;
+            gAIScriptPtr += 2 + SCRIPT_PTR_SIZE;
         break;
     case 1: // less than
         if (gBattleMons[sBattler_AI].level < gBattleMons[gBattlerTarget].level)
             gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 2);
         else
-            gAIScriptPtr += 6;
+            gAIScriptPtr += 2 + SCRIPT_PTR_SIZE;
         break;
     case 2: // equal
         if (gBattleMons[sBattler_AI].level == gBattleMons[gBattlerTarget].level)
             gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 2);
         else
-            gAIScriptPtr += 6;
+            gAIScriptPtr += 2 + SCRIPT_PTR_SIZE;
         break;
     }
 }
@@ -2233,7 +2233,7 @@ static void Cmd_if_target_taunted(void)
     if (gDisableStructs[gBattlerTarget].tauntTimer != 0)
         gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 1);
     else
-        gAIScriptPtr += 5;
+        gAIScriptPtr += 1 + SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_if_target_not_taunted(void)
@@ -2241,7 +2241,7 @@ static void Cmd_if_target_not_taunted(void)
     if (gDisableStructs[gBattlerTarget].tauntTimer == 0)
         gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 1);
     else
-        gAIScriptPtr += 5;
+        gAIScriptPtr += 1 + SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_if_target_is_ally(void)
@@ -2249,7 +2249,7 @@ static void Cmd_if_target_is_ally(void)
     if ((sBattler_AI & BIT_SIDE) == (gBattlerTarget & BIT_SIDE))
         gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 1);
     else
-        gAIScriptPtr += 5;
+        gAIScriptPtr += 1 + SCRIPT_PTR_SIZE;
 }
 
 static void Cmd_if_flash_fired(void)
@@ -2259,7 +2259,7 @@ static void Cmd_if_flash_fired(void)
     if (gBattleResources->flags->flags[battler] & RESOURCE_FLAG_FLASH_FIRE)
         gAIScriptPtr = T1_READ_PTR(gAIScriptPtr + 2);
     else
-        gAIScriptPtr += 6;
+        gAIScriptPtr += 2 + SCRIPT_PTR_SIZE;
 }
 
 static void AIStackPushVar(const u8 *var)

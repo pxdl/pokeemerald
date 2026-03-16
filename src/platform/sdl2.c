@@ -3,6 +3,8 @@
 #include <stdbool.h>
 #include <stdio.h>
 #include <time.h>
+#include <signal.h>
+#include <execinfo.h>
 
 #ifdef _WIN32
 #include <windows.h>
@@ -56,8 +58,22 @@ static void CloseSaveFile(void);
 
 static void UpdateInternalClock(void);
 
+static void crashHandler(int sig) {
+    void *frames[32];
+    int n = backtrace(frames, 32);
+    fprintf(stderr, "\n=== CRASH: signal %d (%s) ===\n", sig, strsignal(sig));
+    backtrace_symbols_fd(frames, n, 2); // fd 2 = stderr
+    fprintf(stderr, "===========================\n");
+    fflush(stderr);
+    _exit(128 + sig);
+}
+
 int main(int argc, char **argv)
 {
+    signal(SIGSEGV, crashHandler);
+    signal(SIGBUS, crashHandler);
+    signal(SIGABRT, crashHandler);
+
     // Open an output console on Windows
 #ifdef _WIN32
     AllocConsole() ;
@@ -87,7 +103,7 @@ int main(int argc, char **argv)
         return 1;
     }
 
-    SDL_SetRenderDrawColor(sdlRenderer, 255, 255, 255, 255);
+    SDL_SetRenderDrawColor(sdlRenderer, 0, 0, 0, 255);
     SDL_RenderClear(sdlRenderer);
     SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "0");
     SDL_RenderSetLogicalSize(sdlRenderer, DISPLAY_WIDTH, DISPLAY_HEIGHT);
@@ -156,8 +172,6 @@ int main(int argc, char **argv)
                 if (SDL_AtomicGet(&isFrameAvailable))
                 {
                     VDraw(sdlTexture);
-                    SDL_RenderClear(sdlRenderer);
-                    SDL_RenderCopy(sdlRenderer, sdlTexture, NULL, NULL);
                     SDL_AtomicSet(&isFrameAvailable, 0);
 
                     REG_DISPSTAT |= INTR_FLAG_VBLANK;
@@ -170,6 +184,12 @@ int main(int argc, char **argv)
 
                     SDL_SemPost(vBlankSemaphore);
 
+                    // Present immediately after drawing — clear+copy+present
+                    // must stay together to avoid double-buffer flashing
+                    SDL_RenderClear(sdlRenderer);
+                    SDL_RenderCopy(sdlRenderer, sdlTexture, NULL, NULL);
+                    SDL_RenderPresent(sdlRenderer);
+
                     accumulator -= dt;
                 }
             }
@@ -180,8 +200,6 @@ int main(int argc, char **argv)
             SDL_SetWindowSize(sdlWindow, DISPLAY_WIDTH * videoScale, DISPLAY_HEIGHT * videoScale);
             videoScaleChanged = false;
         }
-
-        SDL_RenderPresent(sdlRenderer);
     }
 
     //StoreSaveFile();
@@ -235,23 +253,14 @@ void Platform_StoreSaveFile(void)
 void Platform_ReadFlash(u16 sectorNum, u32 offset, u8 *dest, u32 size)
 {
     DBGPRINTF("ReadFlash(sectorNum=0x%04X,offset=0x%08X,size=0x%02X)\n",sectorNum,offset,size);
-    FILE * savefile = fopen("pokeemerald.sav", "r+b");
-    if (savefile == NULL)
+    if (sSaveFile == NULL)
     {
         puts("Error opening save file.");
         return;
     }
-    if (fseek(savefile, (sectorNum << gFlash->sector.shift) + offset, SEEK_SET))
-    {
-        fclose(savefile);
+    if (fseek(sSaveFile, (sectorNum << gFlash->sector.shift) + offset, SEEK_SET))
         return;
-    }
-    if (fread(dest, 1, size, savefile) != size)
-    {
-        fclose(savefile);
-        return;
-    }
-    fclose(savefile);
+    fread(dest, 1, size, sSaveFile);
 }
 
 void Platform_QueueAudio(float *audioBuffer, s32 samplesPerFrame)
@@ -312,15 +321,6 @@ void ProcessEvents(void)
             HANDLE_KEYUP(DPAD_DOWN)
             HANDLE_KEYUP(DPAD_LEFT)
             HANDLE_KEYUP(DPAD_RIGHT)
-            case SDLK_SPACE:
-                if (speedUp)
-                {
-                    speedUp = false;
-                    timeScale = 1.0;
-                    SDL_ClearQueuedAudio(1);
-                    SDL_PauseAudio(0);
-                }
-                break;
             }
             break;
         case SDL_KEYDOWN:
@@ -349,11 +349,17 @@ void ProcessEvents(void)
                 }
                 break;
             case SDLK_SPACE:
-                if (!speedUp)
+                speedUp = !speedUp;
+                if (speedUp)
                 {
-                    speedUp = true;
                     timeScale = 5.0;
                     SDL_PauseAudio(1);
+                }
+                else
+                {
+                    timeScale = 1.0;
+                    SDL_ClearQueuedAudio(1);
+                    SDL_PauseAudio(0);
                 }
                 break;
             }
@@ -450,8 +456,13 @@ void VDraw(SDL_Texture *texture)
 {
     static uint16_t image[DISPLAY_WIDTH * DISPLAY_HEIGHT];
 
-    memset(image, 0, sizeof(image));
-    DrawFrame(image);
+    if (REG_DISPCNT & DISPCNT_FORCED_BLANK) {
+        // GBA shows white during forced blank
+        memset(image, 0xFF, sizeof(image));
+    } else {
+        memset(image, 0, sizeof(image));
+        DrawFrame(image);
+    }
     SDL_UpdateTexture(texture, NULL, image, DISPLAY_WIDTH * sizeof (Uint16));
     REG_VCOUNT = 161; // prep for being in VBlank period
 }

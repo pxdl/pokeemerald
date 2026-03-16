@@ -8894,14 +8894,21 @@ u8 FindLockedObjectEventIndex(struct ObjectEvent *objectEvent)
     return OBJECT_EVENTS_COUNT;
 }
 
+// data[0..PTR_SLOTS-1]: objectEvent pointer
+// data[PTR_SLOTS]:     counter
+// data[PTR_SLOTS + 1]: direction toggle
+#define LEVITATE_PTR_SLOTS ((int)(sizeof(void *) / sizeof(s16)))
+#define tLevCounter  data[LEVITATE_PTR_SLOTS]
+#define tLevDirToggle data[LEVITATE_PTR_SLOTS + 1]
+
 static void CreateLevitateMovementTask(struct ObjectEvent *objectEvent)
 {
     u8 taskId = CreateTask(ApplyLevitateMovement, 0xFF);
     struct Task *task = &gTasks[taskId];
 
-    StoreWordInTwoHalfwords(&task->data[0], (u32)objectEvent);
+    StorePtrInHalfwords(&task->data[0], objectEvent);
     objectEvent->warpArrowSpriteId = taskId;
-    task->data[3] = 0xFFFF;
+    task->tLevDirToggle = -1;
 }
 
 static void ApplyLevitateMovement(u8 taskId)
@@ -8910,24 +8917,24 @@ static void ApplyLevitateMovement(u8 taskId)
     struct Sprite *sprite;
     struct Task *task = &gTasks[taskId];
 
-    LoadWordFromTwoHalfwords(&task->data[0], (u32 *)&objectEvent); // load the map object pointer.
+    objectEvent = (struct ObjectEvent *)LoadPtrFromHalfwords(&task->data[0]);
     sprite = &gSprites[objectEvent->spriteId];
 
-    if(!(task->data[2] & 3))
-        sprite->y2 += task->data[3];
+    if(!(task->tLevCounter & 3))
+        sprite->y2 += task->tLevDirToggle;
 
-    if(!(task->data[2] & 15))
-        task->data[3] = -task->data[3];
+    if(!(task->tLevCounter & 15))
+        task->tLevDirToggle = -task->tLevDirToggle;
 
-    task->data[2]++;
+    task->tLevCounter++;
 }
+
+#undef tLevCounter
+#undef tLevDirToggle
+#undef LEVITATE_PTR_SLOTS
 
 static void DestroyLevitateMovementTask(u8 taskId)
 {
-    struct ObjectEvent *objectEvent;
-    struct Task *task = &gTasks[taskId];
-
-    LoadWordFromTwoHalfwords(&task->data[0], (u32 *)&objectEvent); // unused objectEvent
     DestroyTask(taskId);
 }
 

@@ -620,14 +620,15 @@ static bool8 WaitRevealBuriedTrainer(u8 taskId, struct Task *task, struct Object
 #undef tOutOfAshSpriteId
 #undef tTrainerObjectEventId
 
-#define tObjEvent data[1]
+// objEvent pointer stored starting at data[1]
+#define BURIED_OBJ_DATA_IDX 1
 
 static void Task_SetBuriedTrainerMovement(u8 taskId)
 {
     struct Task *task = &gTasks[taskId];
     struct ObjectEvent *objEvent;
 
-    LoadWordFromTwoHalfwords((u16*) &task->tObjEvent, (u32 *)&objEvent);
+    objEvent = (struct ObjectEvent *)LoadPtrFromHalfwords(&task->data[BURIED_OBJ_DATA_IDX]);
     if (!task->data[7])
     {
         ObjectEventClearHeldMovement(objEvent);
@@ -649,8 +650,11 @@ static void Task_SetBuriedTrainerMovement(u8 taskId)
 // Called when a buried Trainer has the reveal_trainer movement applied, from direct interaction
 void SetBuriedTrainerMovement(struct ObjectEvent *objEvent)
 {
-    StoreWordInTwoHalfwords((u16*) &gTasks[CreateTask(Task_SetBuriedTrainerMovement, 0)].tObjEvent, (u32)objEvent);
+    u8 taskId = CreateTask(Task_SetBuriedTrainerMovement, 0);
+    StorePtrInHalfwords(&gTasks[taskId].data[BURIED_OBJ_DATA_IDX], objEvent);
 }
+
+#undef BURIED_OBJ_DATA_IDX
 
 void DoTrainerApproach(void)
 {

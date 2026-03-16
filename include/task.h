@@ -6,7 +6,11 @@
 #define TASK_NONE TAIL_SENTINEL
 
 #define NUM_TASKS 16
+#if UINTPTR_MAX > 0xFFFFFFFF
+#define NUM_TASK_DATA 24
+#else
 #define NUM_TASK_DATA 16
+#endif
 
 typedef void (*TaskFunc)(u8 taskId);
 
@@ -34,5 +38,7 @@ u8 FindTaskIdByFunc(TaskFunc func);
 u8 GetTaskCount(void);
 void SetWordTaskArg(u8 taskId, u8 dataElem, u32 value);
 u32 GetWordTaskArg(u8 taskId, u8 dataElem);
+void SetPtrTaskArg(u8 taskId, u8 dataElem, uintptr_t value);
+uintptr_t GetPtrTaskArg(u8 taskId, u8 dataElem);
 
 #endif // GUARD_TASK_H

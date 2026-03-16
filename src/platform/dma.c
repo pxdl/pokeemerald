@@ -12,6 +12,7 @@ struct DMATransfer {
         vu16 *dst16;
         vu32 *dst32;
     };
+    void *orig_dst; // saved for DMA_DEST_RELOAD
     u32 size;
     u16 control;
 } DMAList[DMA_COUNT];
@@ -77,7 +78,7 @@ void RunDMAs(u32 type)
                 dma->size = ((&REG_DMA0CNT)[dmaNum * 3] & 0x1FFFF);
                 if (((dma->control) & DMA_DEST_MASK) == DMA_DEST_RELOAD)
                 {
-                    dma->dst = ((&REG_DMA0DAD)[dmaNum * 3]);
+                    dma->dst = dma->orig_dst;
                 }
             }
             else
@@ -96,13 +97,14 @@ void DmaSet(int dmaNum, const void *src, void *dest, u32 control)
         return;
     }
 
-    (&REG_DMA0SAD)[dmaNum * 3] = src;
-    (&REG_DMA0DAD)[dmaNum * 3] = dest;
+    (&REG_DMA0SAD)[dmaNum * 3] = (u32)(uintptr_t)src;
+    (&REG_DMA0DAD)[dmaNum * 3] = (u32)(uintptr_t)dest;
     (&REG_DMA0CNT)[dmaNum * 3] = control;
 
     struct DMATransfer *dma = &DMAList[dmaNum];
     dma->src = src;
     dma->dst = dest;
+    dma->orig_dst = dest;
     dma->size = control & 0x1ffff;
     dma->control = control >> 16;
 

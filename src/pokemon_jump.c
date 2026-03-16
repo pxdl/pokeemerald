@@ -545,7 +545,7 @@ void StartPokemonJump(u16 partyId, MainCallback exitCallback)
             sPokemonJump->multiplayerId = GetMultiplayerId();
             InitJumpMonInfo(&sPokemonJump->monInfo[sPokemonJump->multiplayerId], &gPlayerParty[partyId]);
             InitGame(sPokemonJump);
-            SetWordTaskArg(taskId, 2, (u32)sPokemonJump);
+            SetPtrTaskArg(taskId, 2, (uintptr_t)sPokemonJump);
             SetMainCallback2(CB2_PokemonJump);
             return;
         }
@@ -1639,13 +1639,15 @@ static bool32 CloseMessageAndResetScore(void)
 #define tState data[0]
 #define tNumReceived data[1]
 #define tReceivedPacket(playerId) data[(playerId) + 2]
-#define DATAIDX_GAME_STRUCT 14
+// NOTE: On 64-bit, SetPtrTaskArg uses 4 data slots. Moved from 14 to 8
+// to avoid out-of-bounds access (data only has 16 slots, 0-15).
+#define DATAIDX_GAME_STRUCT 8
 
 static void Task_CommunicateMonInfo(u8 taskId)
 {
     int i;
     s16 *data = gTasks[taskId].data;
-    struct PokemonJump *jump = (struct PokemonJump *)GetWordTaskArg(taskId, DATAIDX_GAME_STRUCT);
+    struct PokemonJump *jump = (struct PokemonJump *)GetPtrTaskArg(taskId, DATAIDX_GAME_STRUCT);
 
     switch (tState)
     {
@@ -1679,7 +1681,7 @@ static void Task_CommunicateMonInfo(u8 taskId)
 static void SetTaskWithPokeJumpStruct(TaskFunc func, u8 taskPriority)
 {
     u8 taskId = CreateTask(func, taskPriority);
-    SetWordTaskArg(taskId, DATAIDX_GAME_STRUCT, (u32)sPokemonJump);
+    SetPtrTaskArg(taskId, DATAIDX_GAME_STRUCT, (uintptr_t)sPokemonJump);
 }
 
 #undef tState
@@ -3026,7 +3028,9 @@ static void StartPokeJumpGfx(struct PokemonJumpGfx *jumpGfx)
     InitPokeJumpGfx(sPokemonJumpGfx);
     taskId = CreateTask(Task_RunPokeJumpGfxFunc, 3);
     sPokemonJumpGfx->taskId = taskId;
-    SetWordTaskArg(sPokemonJumpGfx->taskId, 2, (u32) sPokemonJumpGfx);
+    // NOTE: On 64-bit, SetPtrTaskArg uses 4 data slots each.
+    // func at slot 0 (uses 0-3), jumpGfx at slot 4 (uses 4-7) to avoid overlap.
+    SetPtrTaskArg(sPokemonJumpGfx->taskId, 4, (uintptr_t)sPokemonJumpGfx);
     SetUpPokeJumpGfxFunc(LoadPokeJumpGfx);
 }
 
@@ -3156,7 +3160,7 @@ static bool32 IsPokeJumpGfxFuncFinished(void)
 
 static void SetUpPokeJumpGfxFunc(void (*func)(void))
 {
-    SetWordTaskArg(sPokemonJumpGfx->taskId, 0, (u32) func);
+    SetPtrTaskArg(sPokemonJumpGfx->taskId, 0, (uintptr_t)func);
     sPokemonJumpGfx->mainState = 0;
     sPokemonJumpGfx->funcFinished = FALSE;
 }
@@ -3166,7 +3170,7 @@ static void Task_RunPokeJumpGfxFunc(u8 taskId)
     if (!sPokemonJumpGfx->funcFinished)
     {
         // Read the function set in the data by SetUpPokeJumpGfxFunc
-        void (*func)(void) = (void *)(GetWordTaskArg(taskId, 0));
+        void (*func)(void) = (void *)(GetPtrTaskArg(taskId, 0));
 
         func();
     }

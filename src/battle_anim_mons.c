@@ -414,20 +414,17 @@ u8 GetAnimBattlerSpriteId(u8 animBattler)
     }
 }
 
+// Number of s16 slots needed for a pointer
+#define PTR_HALFWORDS (sizeof(void *) / sizeof(s16))
+
 void StoreSpriteCallbackInData6(struct Sprite *sprite, void (*callback)(struct Sprite *))
 {
-    sprite->data[6] = (u32)(callback) & 0xffff;
-    sprite->data[7] = (u32)(callback) >> 16;
+    StorePtrInHalfwords(&sprite->data[6], (const void *)callback);
 }
 
 void SetCallbackToStoredInData6(struct Sprite *sprite)
 {
-#ifndef PORTABLE
-    u32 callback = (u16)sprite->data[6] | (sprite->data[7] << 16);
-#else
-    u32 callback = (u16)sprite->data[6] | ((u16)sprite->data[7] << 16);
-#endif
-    sprite->callback = (void (*)(struct Sprite *))callback;
+    sprite->callback = (void (*)(struct Sprite *))LoadPtrFromHalfwords(&sprite->data[6]);
 }
 
 // Sprite data for TranslateSpriteInCircle/Ellipse and related
@@ -1788,84 +1785,108 @@ void AnimTask_BlendPalInAndOutByTag(u8 task)
     AnimTask_BlendPalInAndOutSetup(&gTasks[task]);
 }
 
+// Affine anim task data layout.
+// On 64-bit, the pointer needs 4 halfwords so fields are rearranged.
+#if UINTPTR_MAX > 0xFFFFFFFFUL
+// 64-bit layout: uses data[5] for spriteId, data[6..9] for pointer
+#define AA_SPRITE_IDX  5
+#define AA_PTR_IDX     6
+#define AA_STEP        10
+#define AA_FRAME       11
+#define AA_LOOP        12
+#define AA_XSCALE      13
+#define AA_YSCALE      14
+#define AA_ROTATION    15
+#else
+// 32-bit layout (original)
+#define AA_SPRITE_IDX  15
+#define AA_PTR_IDX     13
+#define AA_STEP        7
+#define AA_FRAME       8
+#define AA_LOOP        9
+#define AA_XSCALE      10
+#define AA_YSCALE      11
+#define AA_ROTATION    12
+#endif
+
 void PrepareAffineAnimInTaskData(struct Task *task, u8 spriteId, const union AffineAnimCmd *affineAnimCmds)
 {
-    task->data[7] = 0;
-    task->data[8] = 0;
-    task->data[9] = 0;
-    task->data[15] = spriteId;
-    task->data[10] = 0x100;
-    task->data[11] = 0x100;
-    task->data[12] = 0;
-    StorePointerInVars(&task->data[13], &task->data[14], affineAnimCmds);
+    task->data[AA_STEP] = 0;
+    task->data[AA_FRAME] = 0;
+    task->data[AA_LOOP] = 0;
+    task->data[AA_SPRITE_IDX] = spriteId;
+    task->data[AA_XSCALE] = 0x100;
+    task->data[AA_YSCALE] = 0x100;
+    task->data[AA_ROTATION] = 0;
+    StorePtrInVarsArr(&task->data[AA_PTR_IDX], affineAnimCmds);
     PrepareBattlerSpriteForRotScale(spriteId, ST_OAM_OBJ_NORMAL);
 }
 
 bool8 RunAffineAnimFromTaskData(struct Task *task)
 {
-    sAnimTaskAffineAnim = &((union AffineAnimCmd *)LoadPointerFromVars(task->data[13], task->data[14]))[task->data[7]];
+    sAnimTaskAffineAnim = &((union AffineAnimCmd *)LoadPtrFromVarsArr(&task->data[AA_PTR_IDX]))[task->data[AA_STEP]];
     switch (sAnimTaskAffineAnim->type)
     {
     default:
         if (!sAnimTaskAffineAnim->frame.duration)
         {
-            task->data[10] = sAnimTaskAffineAnim->frame.xScale;
-            task->data[11] = sAnimTaskAffineAnim->frame.yScale;
-            task->data[12] = sAnimTaskAffineAnim->frame.rotation;
-            task->data[7]++;
+            task->data[AA_XSCALE] = sAnimTaskAffineAnim->frame.xScale;
+            task->data[AA_YSCALE] = sAnimTaskAffineAnim->frame.yScale;
+            task->data[AA_ROTATION] = sAnimTaskAffineAnim->frame.rotation;
+            task->data[AA_STEP]++;
             sAnimTaskAffineAnim++;
         }
-        task->data[10] += sAnimTaskAffineAnim->frame.xScale;
-        task->data[11] += sAnimTaskAffineAnim->frame.yScale;
-        task->data[12] += sAnimTaskAffineAnim->frame.rotation;
-        SetSpriteRotScale(task->data[15], task->data[10], task->data[11], task->data[12]);
-        SetBattlerSpriteYOffsetFromYScale(task->data[15]);
-        if (++task->data[8] >= sAnimTaskAffineAnim->frame.duration)
+        task->data[AA_XSCALE] += sAnimTaskAffineAnim->frame.xScale;
+        task->data[AA_YSCALE] += sAnimTaskAffineAnim->frame.yScale;
+        task->data[AA_ROTATION] += sAnimTaskAffineAnim->frame.rotation;
+        SetSpriteRotScale(task->data[AA_SPRITE_IDX], task->data[AA_XSCALE], task->data[AA_YSCALE], task->data[AA_ROTATION]);
+        SetBattlerSpriteYOffsetFromYScale(task->data[AA_SPRITE_IDX]);
+        if (++task->data[AA_FRAME] >= sAnimTaskAffineAnim->frame.duration)
         {
-            task->data[8] = 0;
-            task->data[7]++;
+            task->data[AA_FRAME] = 0;
+            task->data[AA_STEP]++;
         }
         break;
     case AFFINEANIMCMDTYPE_JUMP:
-        task->data[7] = sAnimTaskAffineAnim->jump.target;
+        task->data[AA_STEP] = sAnimTaskAffineAnim->jump.target;
         break;
     case AFFINEANIMCMDTYPE_LOOP:
         if (sAnimTaskAffineAnim->loop.count)
         {
-            if (task->data[9])
+            if (task->data[AA_LOOP])
             {
-                if (!--task->data[9])
+                if (!--task->data[AA_LOOP])
                 {
-                    task->data[7]++;
+                    task->data[AA_STEP]++;
                     break;
                 }
             }
             else
             {
-                task->data[9] = sAnimTaskAffineAnim->loop.count;
+                task->data[AA_LOOP] = sAnimTaskAffineAnim->loop.count;
             }
-            if (!task->data[7])
+            if (!task->data[AA_STEP])
             {
                 break;
             }
             for (;;)
             {
-                task->data[7]--;
+                task->data[AA_STEP]--;
                 sAnimTaskAffineAnim--;
                 if (sAnimTaskAffineAnim->type == AFFINEANIMCMDTYPE_LOOP)
                 {
-                    task->data[7]++;
+                    task->data[AA_STEP]++;
                     return TRUE;
                 }
-                if (!task->data[7])
+                if (!task->data[AA_STEP])
                     return TRUE;
             }
         }
-        task->data[7]++;
+        task->data[AA_STEP]++;
         break;
     case AFFINEANIMCMDTYPE_END:
-        gSprites[task->data[15]].y2 = 0;
-        ResetSpriteRotScale(task->data[15]);
+        gSprites[task->data[AA_SPRITE_IDX]].y2 = 0;
+        ResetSpriteRotScale(task->data[AA_SPRITE_IDX]);
         return FALSE;
     }
 
@@ -1954,9 +1975,24 @@ void StorePointerInVars(s16 *lo, s16 *hi, const void *ptr)
     *hi = (((intptr_t) ptr) >> 16) & 0xffff;
 }
 
+// Pointer-width store into a contiguous s16 array
+void StorePtrInVarsArr(s16 *h, const void *ptr)
+{
+    StorePtrInHalfwords(h, ptr);
+}
+
 void *LoadPointerFromVars(s16 lo, s16 hi)
 {
-    return (void *)((u16)lo | ((u16)hi << 16));
+    // Legacy 32-bit reconstruction kept for call-site compatibility.
+    // On 64-bit this only reconstructs the low 32 bits -- callers that
+    // need full pointer width should use LoadPtrFromVarsArr instead.
+    return (void *)((uintptr_t)(u16)lo | ((uintptr_t)(u16)hi << 16));
+}
+
+// Pointer-width load from a contiguous s16 array (use with StorePointerInVars)
+void *LoadPtrFromVarsArr(const s16 *h)
+{
+    return LoadPtrFromHalfwords(h);
 }
 
 void PrepareEruptAnimTaskData(struct Task *task, u8 spriteId, s16 xScaleStart, s16 yScaleStart, s16 xScaleEnd, s16 yScaleEnd, u16 duration)

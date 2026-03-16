@@ -3,12 +3,14 @@
 #include "gba/types.h"
 #include "gba/m4a_internal.h"
 #include "platform.h"
+#include "cgb_audio.h"
 
 // Don't uncomment this. vvvvv
 // #define POKEMON_EXTENSIONS
 #define MIXED_AUDIO_BUFFER_SIZE 4907
 
-static u32 MidiKeyToFreq(struct WaveData2 *wav, u8 key, u8 pitch);
+u32 MidiKeyToFreq(struct WaveData *wav, u8 key, u8 pitch);
+void ChnVolSetAsm(struct MixerSource *chan, struct MP2KTrack *track);
 extern void * const gMPlayJumpTableTemplate[];
 extern const u8 gScaleTable[];
 extern const u32 gFreqTable[];
@@ -350,7 +352,7 @@ void MP2KPlayerMain(void *voidPtrPlayer) {
         return;
     }
     player->lockStatus = PLAYER_LOCKED;
-    
+
     if (player->nextPlayerFunc != NULL) {
         player->nextPlayerFunc(player->nextPlayer);
     }
@@ -393,7 +395,8 @@ void MP2KPlayerMain(void *voidPtrPlayer) {
                 currentTrack->lfoSpeed = 22;
                 currentTrack->instrument.type = 1;
             }
-            
+
+
             while (currentTrack->wait == 0) {
                 u8 event = *currentTrack->cmdPtr;
                 if (event < 0x80) {
@@ -455,7 +458,7 @@ void MP2KPlayerMain(void *voidPtrPlayer) {
             
             nextTrack:;
         }
-        
+
         player->clock++;
         if (trackBits == 0) {
             player->status = MUSICPLAYER_STATUS_PAUSE;
@@ -563,7 +566,7 @@ void MP2K_event_nxx(u8 clock, struct MP2KPlayerState *player, struct MP2KTrack *
     // sp8
     u8 key = track->key;
     u8 type = instrument->type;
-    
+
     if (type & (TONEDATA_TYPE_RHY | TONEDATA_TYPE_SPL)) {
         u8 instrumentIndex;
         if (instrument->type & TONEDATA_TYPE_SPL) {
@@ -571,8 +574,9 @@ void MP2K_event_nxx(u8 clock, struct MP2KPlayerState *player, struct MP2KTrack *
         } else {
             instrumentIndex = track->key;
         }
-        
+
         instrument = instrument->group + instrumentIndex;
+
         if (instrument->type & (TONEDATA_TYPE_RHY | TONEDATA_TYPE_SPL)) {
             return;
         }
@@ -682,14 +686,14 @@ void MP2K_event_nxx(u8 clock, struct MP2KPlayerState *player, struct MP2KTrack *
     chan->echoVol = track->echoVolume;
     chan->echoLen = track->echoLength;
     ChnVolSetAsm(chan, track);
-    
+
     // Avoid promoting keyShiftCalculated to u8 by splitting the addition into a separate statement
     sf16 transposedKey = chan->key;
     transposedKey += track->keyShiftCalculated;
     if (transposedKey < 0) {
         transposedKey = 0;
     }
-    
+
     if (cgbType != 0) {
         //struct CgbChannel *cgbChan = (struct CgbChannel *)chan;
         chan->length = instrument->cgbLength;
@@ -698,7 +702,7 @@ void MP2K_event_nxx(u8 clock, struct MP2KPlayerState *player, struct MP2KTrack *
         } else {
             chan->sweep = instrument->panSweep;
         }
-        
+
         chan->freq = mixer->cgbCalcFreqFunc(cgbType, transposedKey, track->pitchCalculated);
     } else {
 #ifdef POKEMON_EXTENSIONS
@@ -706,7 +710,7 @@ void MP2K_event_nxx(u8 clock, struct MP2KPlayerState *player, struct MP2KTrack *
 #endif
         chan->freq = MidiKeyToFreq(chan->wav, transposedKey, track->pitchCalculated);
     }
-    
+
     chan->status = SOUND_CHANNEL_SF_START;
     track->status &= ~0xF;
 }

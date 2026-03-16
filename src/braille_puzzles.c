@@ -267,13 +267,11 @@ bool8 FldEff_UsePuzzleEffect(void)
 
     if (sIsRegisteelPuzzle == TRUE)
     {
-        gTasks[taskId].data[8] = (u32)UseRegisteelHm_Callback >> 16;
-        gTasks[taskId].data[9] = (u32)UseRegisteelHm_Callback;
+        SetPtrTaskArg(taskId, 8, (uintptr_t)UseRegisteelHm_Callback);
     }
     else
     {
-        gTasks[taskId].data[8] = (u32)UseRegirockHm_Callback >> 16;
-        gTasks[taskId].data[9] = (u32)UseRegirockHm_Callback;
+        SetPtrTaskArg(taskId, 8, (uintptr_t)UseRegirockHm_Callback);
     }
     return FALSE;
 }

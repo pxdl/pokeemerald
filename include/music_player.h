@@ -21,6 +21,7 @@ struct WaveData2
 };
 
 
+#pragma pack(push, 4)
 struct MP2KInstrument {
     u8 type;
     u8 drumKey;
@@ -42,6 +43,7 @@ struct MP2KInstrument {
         u8 *keySplitTable;
     };
 };
+#pragma pack(pop)
 
 struct MP2KTrack {
     u8 status;
