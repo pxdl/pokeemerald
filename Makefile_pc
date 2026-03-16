@@ -82,7 +82,7 @@ SDL_LIBS := $(shell sdl2-config --libs)
 CPPFLAGS := -iquote include -iquote $(GFLIB_SUBDIR) -Wno-trigraphs -DNONMATCHING -DPORTABLE -D$(TARGET_PLATFORM) -D$(TILE_RENDERER) -DMODERN=$(MODERN) -DUBFIX -DPTR64=1 $(SDL_CFLAGS) -I/opt/homebrew/include
 LDFLAGS :=
 PLATFORM_INCLUDES :=
-PLATFORM_LIBS := $(SDL_LIBS)
+PLATFORM_LIBS := $(SDL_LIBS) -framework Cocoa -lc++
 LIB :=
 else
 # Windows toolchain settings
@@ -191,7 +191,27 @@ SONG_OBJS := $(patsubst $(SONG_SUBDIR)/%.s,$(SONG_BUILDDIR)/%.o,$(SONG_SRCS))
 MID_SRCS := $(wildcard $(MID_SUBDIR)/*.mid)
 MID_OBJS := $(patsubst $(MID_SUBDIR)/%.mid,$(MID_BUILDDIR)/%.o,$(MID_SRCS))
 
-OBJS     := $(C_OBJS) $(GFLIB_OBJS) $(ASM_OBJS) $(DATA_ASM_OBJS) $(SONG_OBJS) $(MID_OBJS)
+ifdef PLATFORM_IS_MACOS
+OBJC_SRCS := $(wildcard $(C_SUBDIR)/platform/*.m)
+OBJC_OBJS := $(patsubst $(C_SUBDIR)/%.m,$(C_BUILDDIR)/%.o,$(OBJC_SRCS))
+
+# C++ / ImGui support
+CXX := clang++
+CXXFLAGS := -std=c++17 -fno-exceptions -fno-rtti -O2
+
+IMGUI_DIR := third_party/imgui
+IMGUI_SRCS := $(IMGUI_DIR)/imgui.cpp $(IMGUI_DIR)/imgui_draw.cpp \
+              $(IMGUI_DIR)/imgui_tables.cpp $(IMGUI_DIR)/imgui_widgets.cpp \
+              $(IMGUI_DIR)/imgui_demo.cpp \
+              $(IMGUI_DIR)/backends/imgui_impl_sdl2.cpp \
+              $(IMGUI_DIR)/backends/imgui_impl_sdlrenderer2.cpp
+IMGUI_OBJS := $(patsubst $(IMGUI_DIR)/%.cpp,$(OBJ_DIR)/imgui/%.o,$(IMGUI_SRCS))
+
+CXX_SRCS := $(wildcard $(C_SUBDIR)/platform/*.cpp)
+CXX_OBJS := $(patsubst $(C_SUBDIR)/%.cpp,$(C_BUILDDIR)/%.o,$(CXX_SRCS))
+endif
+
+OBJS     := $(C_OBJS) $(GFLIB_OBJS) $(ASM_OBJS) $(DATA_ASM_OBJS) $(SONG_OBJS) $(MID_OBJS) $(OBJC_OBJS) $(IMGUI_OBJS) $(CXX_OBJS)
 OBJS_REL := $(patsubst $(OBJ_DIR)/%,%,$(OBJS))
 
 SUBDIRS  := $(sort $(dir $(OBJS)))
@@ -227,7 +247,7 @@ endif
 
 clean-platform:
 	rm -f $(ROM)$(EXE) $(ELF) $(MAP)
-	rm -r $(OBJ_DIR)/src/platform
+	rm -rf $(OBJ_DIR)/src/platform $(OBJ_DIR)/imgui
 
 clean-generated:
 	-rm -f $(AUTO_GEN_TARGETS)
@@ -272,6 +292,21 @@ $(C_BUILDDIR)/%.o : $(C_SUBDIR)/%.c $$(c_dep)
 	@$(PREPROC) $(C_BUILDDIR)/$*.i charmap.txt | $(CC1) $(CFLAGS) -o $(C_BUILDDIR)/$*.s
 	@echo -e ".text\n\t.align\t2, 0\n" >> $(C_BUILDDIR)/$*.s
 	$(AS) $(ASFLAGS) -o $@ $(C_BUILDDIR)/$*.s
+
+ifdef PLATFORM_IS_MACOS
+# Objective-C files use system clang directly
+$(C_BUILDDIR)/%.o : $(C_SUBDIR)/%.m
+	clang -c -fno-objc-arc $(CPPFLAGS) $(SDL_CFLAGS) -o $@ $<
+
+# ImGui C++ sources
+$(OBJ_DIR)/imgui/%.o : $(IMGUI_DIR)/%.cpp
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) -I$(IMGUI_DIR) $(SDL_CFLAGS) -c -o $@ $<
+
+# Platform C++ sources (imgui_shell.cpp, debug_ui.cpp)
+$(C_BUILDDIR)/%.o : $(C_SUBDIR)/%.cpp
+	$(CXX) $(CXXFLAGS) -I$(IMGUI_DIR) $(CPPFLAGS) $(SDL_CFLAGS) -c -o $@ $<
+endif
 
 ifeq ($(NODEP),1)
 $(GFLIB_BUILDDIR)/%.o: c_dep :=
