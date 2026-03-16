@@ -1,5 +1,6 @@
 #include "global.h"
 #include "main.h"
+#include "gba/flash_internal.h"
 
 #include <stdio.h>
 
@@ -108,8 +109,21 @@ STUB_FUNC(void rfu_NI_checkCommFailCounter())
 STUB_FUNC(void rfu_REQ_noise())
 STUB_FUNC(void AgbRFU_checkID())
 */
-STUB_FUNC_BLOCK(u32 VerifyFlashSectorNBytes(u16 sectorNum, u8 *src, u32 n), return 0;)
-STUB_FUNC_BLOCK(u32 VerifyFlashSector(u16 sectorNum, u8 *src), return 0;)
+u32 VerifyFlashSectorNBytes(u16 sectorNum, u8 *src, u32 n)
+{
+    u8 *tgt = FLASH_BASE + (sectorNum << gFlash->sector.shift);
+    for (u32 i = 0; i < n; i++)
+    {
+        if (tgt[i] != src[i])
+            return i + 1; // nonzero = mismatch; callers only test truthiness
+    }
+    return 0;
+}
+
+u32 VerifyFlashSector(u16 sectorNum, u8 *src)
+{
+    return VerifyFlashSectorNBytes(sectorNum, src, gFlash->sector.size);
+}
 /*
 STUB_FUNC(void Sio32IDInit())
 STUB_FUNC(void Sio32IDMain())

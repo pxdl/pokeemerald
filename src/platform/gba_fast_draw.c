@@ -1757,18 +1757,13 @@ static void DrawSpritesWinMask(struct scanlineData* scanline, uint16_t vcount)
 
         if (isAffine)
         {
-            //TODO: there is probably a better way to do this
-            u8 matrixNum = oam->matrixNum * 4;
+            // GBA affine params are interleaved in OAM: one s16 per 8-byte OamData entry
+            struct OamData *oamBase = &((struct OamData *)OAM)[oam->matrixNum * 4];
 
-            struct OamData *oam1 = &((struct OamData *)OAM)[matrixNum];
-            struct OamData *oam2 = &((struct OamData *)OAM)[matrixNum + 1];
-            struct OamData *oam3 = &((struct OamData *)OAM)[matrixNum + 2];
-            struct OamData *oam4 = &((struct OamData *)OAM)[matrixNum + 3];
-
-            matrix[0][0] = oam1->affineParam;
-            matrix[0][1] = oam2->affineParam;
-            matrix[1][0] = oam3->affineParam;
-            matrix[1][1] = oam4->affineParam;
+            matrix[0][0] = oamBase[0].affineParam;
+            matrix[0][1] = oamBase[1].affineParam;
+            matrix[1][0] = oamBase[2].affineParam;
+            matrix[1][1] = oamBase[3].affineParam;
 
             if (doubleSizeOrDisabled) // double size for affine
             {
@@ -1924,18 +1919,13 @@ static void inline_hack DrawAffineSprite(int SpriteIndex, struct scanlineData* s
 
     if (isAffine)
     {
-        //TODO: there is probably a better way to do this
-        u8 matrixNum = oam->matrixNum * 4;
+        // GBA affine params are interleaved in OAM: one s16 per 8-byte OamData entry
+        struct OamData *oamBase = &((struct OamData *)OAM)[oam->matrixNum * 4];
 
-        struct OamData *oam1 = &((struct OamData *)OAM)[matrixNum];
-        struct OamData *oam2 = &((struct OamData *)OAM)[matrixNum + 1];
-        struct OamData *oam3 = &((struct OamData *)OAM)[matrixNum + 2];
-        struct OamData *oam4 = &((struct OamData *)OAM)[matrixNum + 3];
-
-        matrix[0][0] = oam1->affineParam;
-        matrix[0][1] = oam2->affineParam;
-        matrix[1][0] = oam3->affineParam;
-        matrix[1][1] = oam4->affineParam;
+        matrix[0][0] = oamBase[0].affineParam;
+        matrix[0][1] = oamBase[1].affineParam;
+        matrix[1][0] = oamBase[2].affineParam;
+        matrix[1][1] = oamBase[3].affineParam;
 
         if (doubleSizeOrDisabled) // double size for affine
         {
@@ -2658,12 +2648,10 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
     }
 }
 
-uint16_t *memsetu16(uint16_t *dst, uint16_t fill, size_t count)
+void memsetu16(uint16_t *dst, uint16_t fill, size_t count)
 {
-    for (int i = 0; i < count; i++)
-    {
-        *dst++ = fill;
-    }
+    for (size_t i = 0; i < count; i++)
+        dst[i] = fill;
 }
 
 unsigned int frameskipcounter = 0;

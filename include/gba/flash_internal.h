@@ -26,14 +26,13 @@ struct FlashType {
     struct FlashSector sector;
     u16 wait[2]; // game pak bus read/write wait
 
-    // TODO: add support for anonymous unions/structs if possible
     union {
         struct {
-        u8 makerId;
-        u8 deviceId;
-        } separate;
-        u16 joined;
-    } ids;
+            u8 makerId;
+            u8 deviceId;
+        };
+        u16 ids;
+    };
 };
 
 struct FlashSetupInfo

@@ -51,8 +51,9 @@ void RunDMAs(u32 type)
                             dma->dst32--;
                     else    dma->dst16--;
                 }
-                else if (((dma->control) & DMA_DEST_MASK) == DMA_DEST_RELOAD) // TODO
+                else if (((dma->control) & DMA_DEST_MASK) == DMA_DEST_RELOAD)
                 {
+                    // Increment during transfer, reset to orig_dst on DMA_REPEAT (line 79-82)
                     if ((dma->control) & DMA_32BIT)
                             dma->dst32++;
                     else    dma->dst16++;

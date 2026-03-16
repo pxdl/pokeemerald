@@ -29,10 +29,10 @@ u16 IdentifyFlash(void)
 
     for (;;)
     {
-        if ((*setupInfo)->type.ids.separate.makerId == 0)
+        if ((*setupInfo)->type.makerId == 0)
             break;
 
-        if (flashId == (*setupInfo)->type.ids.joined)
+        if (flashId == (*setupInfo)->type.ids)
         {
             result = 0;
             break;

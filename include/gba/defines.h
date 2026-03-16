@@ -7,9 +7,15 @@
 #define FALSE 0
 
 #ifdef PORTABLE
-#define IWRAM_DATA
-#define EWRAM_DATA
-#define COMMON_DATA
+#ifdef __APPLE__
+#define IWRAM_DATA __attribute__((section("__DATA,iwram_data")))
+#define EWRAM_DATA __attribute__((section("__DATA,ewram_data")))
+#define COMMON_DATA __attribute__((section("__DATA,common_data")))
+#else
+#define IWRAM_DATA __attribute__((section("iwram_data")))
+#define EWRAM_DATA __attribute__((section("ewram_data")))
+#define COMMON_DATA __attribute__((section("common_data")))
+#endif
 #else
 #define IWRAM_DATA __attribute__((section("iwram_data")))
 #define EWRAM_DATA __attribute__((section("ewram_data")))
