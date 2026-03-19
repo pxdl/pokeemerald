@@ -22,6 +22,7 @@
 - (void)toggleFullscreen:(id)sender { Platform_ToggleFullscreen(); }
 - (void)toggleFilter:(id)sender { Platform_ToggleFilter(); }
 - (void)toggleVsync:(id)sender { Platform_ToggleVsync(); }
+- (void)toggleWidescreen:(id)sender { Platform_ToggleWidescreen(); }
 - (void)takeScreenshot:(id)sender { Platform_TakeScreenshot(); }
 
 // --- Audio menu ---
@@ -58,6 +59,8 @@
             item.title = Platform_IsFilterLinear() ? @"Filter: Bilinear" : @"Filter: Nearest";
         else if (item.action == @selector(toggleVsync:))
             item.state = Platform_IsVsyncEnabled() ? NSControlStateValueOn : NSControlStateValueOff;
+        else if (item.action == @selector(toggleWidescreen:))
+            item.state = Platform_IsWidescreen() ? NSControlStateValueOn : NSControlStateValueOff;
         else if (item.action == @selector(toggleMute:))
             item.state = Platform_IsMuted() ? NSControlStateValueOn : NSControlStateValueOff;
         else if (item.action == @selector(togglePause:))
@@ -147,6 +150,7 @@ void Platform_InstallMenuBar(void)
             [viewMenu addItem:[NSMenuItem separatorItem]];
             addItem(viewMenu, @"Fullscreen", @selector(toggleFullscreen:), @"\r", delegate)
                 .keyEquivalentModifierMask = NSEventModifierFlagOption;
+            addItem(viewMenu, @"Widescreen (F2)", @selector(toggleWidescreen:), @"", delegate);
             addItem(viewMenu, @"Filter: Nearest", @selector(toggleFilter:), @"", delegate);
             addItem(viewMenu, @"VSync", @selector(toggleVsync:), @"", delegate);
 

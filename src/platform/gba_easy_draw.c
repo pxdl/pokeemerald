@@ -18,6 +18,10 @@
 #define getBlueChannel(x) ((x >>  10) & 0x1F)
 #define isbgEnabled(x) ((REG_DISPCNT >> 8) & 0xF) & (1 << x)
 
+// Widescreen render width (set by sdl2.c)
+extern int gRenderWidth;
+
+
 #define WINMASK_BG0    (1 << 0)
 #define WINMASK_BG1    (1 << 1)
 #define WINMASK_BG2    (1 << 2)
@@ -29,10 +33,10 @@
 extern void (*const gIntrTable[])(void);
 
 struct scanlineData {
-    uint16_t layers[4][DISPLAY_WIDTH];
-    uint16_t spriteLayers[4][DISPLAY_WIDTH];
+    uint16_t layers[4][DISPLAY_WIDTH_MAX];
+    uint16_t spriteLayers[4][DISPLAY_WIDTH_MAX];
     uint16_t bgcnts[4];
-    uint16_t winMask[DISPLAY_WIDTH];
+    uint16_t winMask[DISPLAY_WIDTH_MAX];
     //priority bookkeeping
     char bgtoprio[4]; //background to priority
     char prioritySortedBgs[4][4];
@@ -71,50 +75,67 @@ static void RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
     hoffs &= 0x1FF;
     voffs &= 0x1FF;
 
-    for (unsigned int x = 0; x < DISPLAY_WIDTH; x++)
+    // If the tilemap is narrower than the render width, clamp rendering to
+    // the original display area to prevent wrap-around artifacts.
+    // This affects BGs with screenSize 0 (256px) when rendering at >256px.
+    unsigned int startX = 0;
+    unsigned int endX = (unsigned int)gRenderWidth;
+    if (mapWidthInPixels < (unsigned int)gRenderWidth)
     {
-        uint16_t *bgmap = (uint16_t *)BG_SCREEN_ADDR(screenBaseBlock);
-        // adjust for scroll
+        startX = gRenderPad;
+        endX = gRenderPad + DISPLAY_WIDTH;
+        if (endX > (unsigned int)gRenderWidth)
+            endX = (unsigned int)gRenderWidth;
+    }
+
+    // Hoist Y-invariant computations out of per-pixel loop
+    uint16_t *bgmapBase = (uint16_t *)BG_SCREEN_ADDR(screenBaseBlock);
+    unsigned int yy = (lineNum + voffs) & 0x1FF;
+    unsigned int bgmapYOffset = 0;
+    if (yy > 255 && mapHeightInPixels > 256) {
+        //the width check is for 512x512 mode support, it jumps by two screen bases instead
+        bgmapYOffset = (mapWidthInPixels > 256) ? 0x800 : 0x400;
+    }
+    yy &= 0xFF;
+    unsigned int mapY = yy / 8;
+    unsigned int tileY = yy % 8;
+
+    for (unsigned int x = startX; x < endX; x++)
+    {
+        uint16_t *bgmap = bgmapBase + bgmapYOffset;
+        // adjust for scroll, offset by -gRenderPad for widescreen
+        // add 0x200 (512) to prevent unsigned underflow — has no effect after & 0x1FF
         unsigned int xx;
         if (control & BGCNT_MOSAIC)
-            xx = (applyBGHorizontalMosaicEffect(x) + hoffs) & 0x1FF;
+            xx = (applyBGHorizontalMosaicEffect(x) - gRenderPad + hoffs + 0x200) & 0x1FF;
         else
-            xx = (x + hoffs) & 0x1FF;
-        
-        unsigned int yy = (lineNum + voffs) & 0x1FF;
-        
+            xx = (x - gRenderPad + hoffs + 0x200) & 0x1FF;
+
         //if x or y go above 255 pixels it goes to the next screen base which are 0x400 WORDs long
         if (xx > 255 && mapWidthInPixels > 256) {
             bgmap += 0x400;
         }
-        
-        if (yy > 255 && mapHeightInPixels > 256) {
-            //the width check is for 512x512 mode support, it jumps by two screen bases instead
-            bgmap += (mapWidthInPixels > 256) ? 0x800 : 0x400;
-        }
-        
+
         //maximum width for bgtile block is 256
         xx &= 0xFF;
-        yy &= 0xFF;
 
         unsigned int mapX = xx / 8;
-        unsigned int mapY = yy / 8;
         uint16_t entry = bgmap[mapY * 32 + mapX];
 
         unsigned int tileNum = entry & 0x3FF;
         unsigned int paletteNum = (entry >> 12) & 0xF;
         
         unsigned int tileX = xx % 8;
-        unsigned int tileY = yy % 8;
+        unsigned int curTileY = tileY;
 
         // Flip if necessary
         if (entry & (1 << 10))
             tileX = 7 - tileX;
         if (entry & (1 << 11))
-            tileY = 7 - tileY;
+            curTileY = 7 - curTileY;
 
         uint16_t tileLoc = tileNum * (bitsPerPixel * 8);
-        uint16_t tileLocY = tileY * bitsPerPixel;
+        uint16_t tileLocY = curTileY * bitsPerPixel;
         uint16_t tileLocX = tileX;
         if (bitsPerPixel == 4)
             tileLocX /= 2;
@@ -273,12 +294,13 @@ static void RenderRotScaleBGScanline(int bgNum, uint16_t control, uint16_t x, ui
     currentX += lineNum * pb;
     currentY += lineNum * pd;
 
-    int realX = currentX;
-    int realY = currentY;
+    // Offset starting position for widescreen (fixed-point 8.8)
+    int realX = currentX - gRenderPad * pa;
+    int realY = currentY - gRenderPad * pc;
 
     if (bgcnt->areaOverflowMode)
     {
-        for (int x = 0; x < DISPLAY_WIDTH; x++)
+        for (int x = 0; x < gRenderWidth; x++)
         {
             int xxx = (realX >> 8) & maskX;
             int yyy = (realY >> 8) & maskY;
@@ -300,7 +322,7 @@ static void RenderRotScaleBGScanline(int bgNum, uint16_t control, uint16_t x, ui
     }
     else
     {
-        for (int x = 0; x < DISPLAY_WIDTH; x++)
+        for (int x = 0; x < gRenderWidth; x++)
         {
             int xxx = (realX >> 8);
             int yyy = (realY >> 8);
@@ -330,7 +352,7 @@ static void RenderRotScaleBGScanline(int bgNum, uint16_t control, uint16_t x, ui
     //luckily i dont think pokemon emerald uses mosaic on affine bgs
     if (control & BGCNT_MOSAIC && mosaicBGEffectX > 0)
     {
-        for (int x = 0; x < DISPLAY_WIDTH; x++)
+        for (int x = 0; x < gRenderWidth; x++)
         {
             uint16_t color = line[applyBGHorizontalMosaicEffect(x)];
             line[x] = color;
@@ -515,10 +537,13 @@ static void DrawSprites(struct scanlineData* scanline, uint16_t vcount, bool win
         int32_t x = oam->x;
         int32_t y = oam->y;
 
-        if (x >= DISPLAY_WIDTH)
+        if (x >= DISPLAY_WIDTH + gRenderPad)
             x -= 512;
         if (y >= DISPLAY_HEIGHT)
             y -= 256;
+
+        // Shift sprite into widescreen coordinate space
+        x += gRenderPad;
 
         if (isAffine)
         {
@@ -570,7 +595,7 @@ static void DrawSprites(struct scanlineData* scanline, uint16_t vcount, bool win
 
                 unsigned int global_x = local_x + x;
 
-                if (global_x < 0 || global_x >= DISPLAY_WIDTH)
+                if (global_x < 0 || global_x >= gRenderWidth)
                     continue;
 
                 if (oam->mosaic == 1)
@@ -627,7 +652,7 @@ static void DrawSprites(struct scanlineData* scanline, uint16_t vcount, bool win
                         continue;
                     }
                     //this code runs if pixel is to be drawn
-                    if (global_x < DISPLAY_WIDTH && global_x >= 0)
+                    if (global_x < gRenderWidth && global_x >= 0)
                     {
                         //check if its enabled in the window (if window is enabled)
                         winShouldBlendPixel = (windowsEnabled == false || scanline->winMask[global_x] & WINMASK_CLR);
@@ -786,16 +811,35 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
     //draw to pixel mask
     if (windowsEnabled)
     {
-        for (xpos = 0; xpos < DISPLAY_WIDTH; xpos++)
+        for (xpos = 0; xpos < (unsigned int)gRenderWidth; xpos++)
         {
-            //win0 checks
-            if (WIN0enable && winCheckHorizontalBounds(WIN0left, WIN0right, xpos))
-                scanline.winMask[xpos] = REG_WININ & 0x3F;
-            //win1 checks
-            else if (WIN1enable && winCheckHorizontalBounds(WIN1left, WIN1right, xpos))
-                scanline.winMask[xpos] = (REG_WININ >> 8) & 0x3F;
+            // Map widescreen x back to GBA coordinates for window checks
+            int gba_x = (int)xpos - gRenderPad;
+
+            if (gba_x < 0 || gba_x >= DISPLAY_WIDTH)
+            {
+                // Widescreen margin: extend the window state from the
+                // nearest GBA edge pixel so transitions/effects that
+                // reach the edge naturally cover the margin too.
+                int edge = (gba_x < 0) ? 0 : DISPLAY_WIDTH - 1;
+                if (WIN0enable && winCheckHorizontalBounds(WIN0left, WIN0right, edge))
+                    scanline.winMask[xpos] = REG_WININ & 0x3F;
+                else if (WIN1enable && winCheckHorizontalBounds(WIN1left, WIN1right, edge))
+                    scanline.winMask[xpos] = (REG_WININ >> 8) & 0x3F;
+                else
+                    scanline.winMask[xpos] = (REG_WINOUT & 0x3F) | WINMASK_WINOUT;
+            }
             else
-                scanline.winMask[xpos] = (REG_WINOUT & 0x3F) | WINMASK_WINOUT;
+            {
+                //win0 checks
+                if (WIN0enable && winCheckHorizontalBounds(WIN0left, WIN0right, gba_x))
+                    scanline.winMask[xpos] = REG_WININ & 0x3F;
+                //win1 checks
+                else if (WIN1enable && winCheckHorizontalBounds(WIN1left, WIN1right, gba_x))
+                    scanline.winMask[xpos] = (REG_WININ >> 8) & 0x3F;
+                else
+                    scanline.winMask[xpos] = (REG_WINOUT & 0x3F) | WINMASK_WINOUT;
+            }
         }
     }
 
@@ -812,8 +856,8 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
             if (isbgEnabled(bgnum))
             {
                 uint16_t *src = scanline.layers[bgnum];
-                //copy all pixels to framebuffer 
-                for (xpos = 0; xpos < DISPLAY_WIDTH; xpos++)
+                //copy all pixels to framebuffer
+                for (xpos = 0; xpos < (unsigned int)gRenderWidth; xpos++)
                 {
                     uint16_t color = src[xpos];
                     bool winEffectEnable = true;
@@ -861,7 +905,7 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
         }
         //draw sprites on current priority
         uint16_t *src = scanline.spriteLayers[prnum];
-        for (xpos = 0; xpos < DISPLAY_WIDTH; xpos++)
+        for (xpos = 0; xpos < (unsigned int)gRenderWidth; xpos++)
         {
             if (getAlphaBit(src[xpos]))
             {
@@ -913,8 +957,8 @@ void DrawFrame(uint16_t *pixels)
             }
         }
 
-        memsetu16(&pixels[i * DISPLAY_WIDTH], backdropColor, DISPLAY_WIDTH);
-        DrawScanline(&pixels[i * DISPLAY_WIDTH], i);
+        memsetu16(&pixels[i * gRenderWidth], backdropColor, gRenderWidth);
+        DrawScanline(&pixels[i * gRenderWidth], i);
         
         REG_DISPSTAT |= INTR_FLAG_HBLANK;
 

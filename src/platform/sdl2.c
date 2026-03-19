@@ -61,12 +61,18 @@ static bool sFilterChanged = false;
 static bool sVsyncEnabled = true;
 static bool sVsyncChanged = false;
 
+// Widescreen rendering
+int gRenderWidth = DISPLAY_WIDTH;  // current render width (read by renderer)
+int gRenderPad = 0;               // extra pixels on each side
+static bool sWidescreenEnabled = false;
+static bool sWidescreenChanged = false;
+#define WIDESCREEN_WIDTH 288       // 16:9 at 160px height (36 tiles)
+
 // Audio settings
 static float sAudioVolume = 1.0f;
 
 // Screenshot
 static bool sScreenshotPending = false;
-static uint16_t sScreenshotBuf[DISPLAY_WIDTH * DISPLAY_HEIGHT];
 
 // Save states
 static volatile bool sSaveStatePending = false;
@@ -147,12 +153,12 @@ int main(int argc, char **argv)
     SDL_SetRenderDrawColor(sdlRenderer, 0, 0, 0, 255);
     SDL_RenderClear(sdlRenderer);
     SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, sFilterLinear ? "1" : "0");
-    SDL_RenderSetLogicalSize(sdlRenderer, DISPLAY_WIDTH, DISPLAY_HEIGHT);
+    SDL_RenderSetLogicalSize(sdlRenderer, gRenderWidth, DISPLAY_HEIGHT);
 
     sdlTexture = SDL_CreateTexture(sdlRenderer,
                                    SDL_PIXELFORMAT_ABGR1555,
                                    SDL_TEXTUREACCESS_STREAMING,
-                                   DISPLAY_WIDTH, DISPLAY_HEIGHT);
+                                   gRenderWidth, DISPLAY_HEIGHT);
     if (sdlTexture == NULL)
     {
         DBGPRINTF("Texture could not be created! SDL_Error: %s\n", SDL_GetError());
@@ -291,7 +297,7 @@ int main(int argc, char **argv)
                     SDL_RenderSetLogicalSize(sdlRenderer, 0, 0);
                     ImGuiShell_BeginFrame();
                     ImGuiShell_EndFrame();
-                    SDL_RenderSetLogicalSize(sdlRenderer, DISPLAY_WIDTH, DISPLAY_HEIGHT);
+                    SDL_RenderSetLogicalSize(sdlRenderer, gRenderWidth, DISPLAY_HEIGHT);
                 }
 
                 SDL_RenderPresent(sdlRenderer);
@@ -334,7 +340,7 @@ int main(int argc, char **argv)
         // Handle window/video changes (while AgbMain is blocked on semaphore)
         if (videoScaleChanged && !sIsFullscreen)
         {
-            SDL_SetWindowSize(sdlWindow, DISPLAY_WIDTH * videoScale, DISPLAY_HEIGHT * videoScale);
+            SDL_SetWindowSize(sdlWindow, gRenderWidth * videoScale, DISPLAY_HEIGHT * videoScale);
             videoScaleChanged = false;
         }
         if (sFullscreenChanged)
@@ -356,8 +362,21 @@ int main(int argc, char **argv)
             SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, sFilterLinear ? "1" : "0");
             sdlTexture = SDL_CreateTexture(sdlRenderer, SDL_PIXELFORMAT_ABGR1555,
                                            SDL_TEXTUREACCESS_STREAMING,
-                                           DISPLAY_WIDTH, DISPLAY_HEIGHT);
+                                           gRenderWidth, DISPLAY_HEIGHT);
             sFilterChanged = false;
+        }
+        if (sWidescreenChanged)
+        {
+            // Recreate texture at new render width
+            SDL_DestroyTexture(sdlTexture);
+            sdlTexture = SDL_CreateTexture(sdlRenderer, SDL_PIXELFORMAT_ABGR1555,
+                                           SDL_TEXTUREACCESS_STREAMING,
+                                           gRenderWidth, DISPLAY_HEIGHT);
+            SDL_RenderSetLogicalSize(sdlRenderer, gRenderWidth, DISPLAY_HEIGHT);
+            // Resize window to fit new render width
+            if (!sIsFullscreen)
+                SDL_SetWindowSize(sdlWindow, gRenderWidth * videoScale, DISPLAY_HEIGHT * videoScale);
+            sWidescreenChanged = false;
         }
     }
 
@@ -475,10 +494,10 @@ static void RecreateRendererAndTexture(bool vsync)
     }
     SDL_SetRenderDrawColor(sdlRenderer, 0, 0, 0, 255);
     SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, sFilterLinear ? "1" : "0");
-    SDL_RenderSetLogicalSize(sdlRenderer, DISPLAY_WIDTH, DISPLAY_HEIGHT);
+    SDL_RenderSetLogicalSize(sdlRenderer, gRenderWidth, DISPLAY_HEIGHT);
     sdlTexture = SDL_CreateTexture(sdlRenderer, SDL_PIXELFORMAT_ABGR1555,
                                    SDL_TEXTUREACCESS_STREAMING,
-                                   DISPLAY_WIDTH, DISPLAY_HEIGHT);
+                                   gRenderWidth, DISPLAY_HEIGHT);
 
     // Re-init ImGui backend with new renderer
     ImGuiShell_OnRendererCreated(sdlRenderer);
@@ -540,6 +559,12 @@ void ProcessEvents(void)
                 ImGuiShell_Toggle();
                 break;
             }
+            // F2 toggles widescreen
+            if (event.key.keysym.sym == SDLK_F2 && !event.key.repeat)
+            {
+                Platform_ToggleWidescreen();
+                break;
+            }
 
             if (imguiWantsKb)
                 break;
@@ -595,7 +620,7 @@ void ProcessEvents(void)
                 {
                     unsigned int w = event.window.data1;
                     unsigned int h = event.window.data2;
-                    videoScale = w / DISPLAY_WIDTH;
+                    videoScale = w / gRenderWidth;
                     if (h / DISPLAY_HEIGHT < videoScale)
                         videoScale = h / DISPLAY_HEIGHT;
                     if (videoScale < 1)
@@ -615,37 +640,36 @@ u16 Platform_GetKeyInput(void)
 
 void VDraw(SDL_Texture *texture)
 {
-    static uint16_t image[DISPLAY_WIDTH * DISPLAY_HEIGHT];
+    static uint16_t image[DISPLAY_WIDTH_MAX * DISPLAY_HEIGHT];
+    int rw = gRenderWidth;
+    int totalPixels = rw * DISPLAY_HEIGHT;
 
     if (REG_DISPCNT & DISPCNT_FORCED_BLANK) {
-        // GBA shows white during forced blank
-        memset(image, 0xFF, sizeof(image));
+        memset(image, 0xFF, totalPixels * sizeof(uint16_t));
     } else {
-        memset(image, 0, sizeof(image));
+        memset(image, 0, totalPixels * sizeof(uint16_t));
         DrawFrame(image);
     }
-    SDL_UpdateTexture(texture, NULL, image, DISPLAY_WIDTH * sizeof (Uint16));
-    REG_VCOUNT = 161; // prep for being in VBlank period
+    SDL_UpdateTexture(texture, NULL, image, rw * sizeof(Uint16));
+    REG_VCOUNT = 161;
 
     if (sScreenshotPending)
     {
-        memcpy(sScreenshotBuf, image, sizeof(sScreenshotBuf));
         sScreenshotPending = false;
 
-        // Convert GBA BGR555 to RGB888 for PNG output
-        static uint8_t rgb[DISPLAY_WIDTH * DISPLAY_HEIGHT * 3];
-        for (int i = 0; i < DISPLAY_WIDTH * DISPLAY_HEIGHT; i++)
+        static uint8_t rgb[DISPLAY_WIDTH_MAX * DISPLAY_HEIGHT * 3];
+        for (int i = 0; i < totalPixels; i++)
         {
-            uint16_t c = sScreenshotBuf[i];
-            rgb[i * 3 + 0] = (c & 0x1F) << 3;         // R
-            rgb[i * 3 + 1] = ((c >> 5) & 0x1F) << 3;  // G
-            rgb[i * 3 + 2] = ((c >> 10) & 0x1F) << 3;  // B
+            uint16_t c = image[i];
+            rgb[i * 3 + 0] = (c & 0x1F) << 3;
+            rgb[i * 3 + 1] = ((c >> 5) & 0x1F) << 3;
+            rgb[i * 3 + 2] = ((c >> 10) & 0x1F) << 3;
         }
         time_t t = time(NULL);
         struct tm *tm = localtime(&t);
         char filename[64];
         strftime(filename, sizeof(filename), "screenshot_%Y%m%d_%H%M%S.png", tm);
-        stbi_write_png(filename, DISPLAY_WIDTH, DISPLAY_HEIGHT, 3, rgb, DISPLAY_WIDTH * 3);
+        stbi_write_png(filename, rw, DISPLAY_HEIGHT, 3, rgb, rw * 3);
         printf("Screenshot saved: %s\n", filename);
     }
 }
@@ -914,6 +938,24 @@ void Platform_ToggleMute(void)
 }
 
 void Platform_ToggleDebugUI(void) { ImGuiShell_Toggle(); }
+
+void Platform_ToggleWidescreen(void)
+{
+    sWidescreenEnabled = !sWidescreenEnabled;
+    if (sWidescreenEnabled)
+    {
+        gRenderPad = (WIDESCREEN_WIDTH - DISPLAY_WIDTH) / 2;
+        gRenderWidth = WIDESCREEN_WIDTH;
+    }
+    else
+    {
+        gRenderPad = 0;
+        gRenderWidth = DISPLAY_WIDTH;
+    }
+    sWidescreenChanged = true;
+}
+
+int Platform_IsWidescreen(void) { return sWidescreenEnabled; }
 
 int Platform_GetScale(void) { return videoScale; }
 int Platform_IsFullscreen(void) { return sIsFullscreen; }

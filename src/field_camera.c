@@ -16,7 +16,7 @@ EWRAM_DATA bool8 gUnusedBikeCameraAheadPanback = FALSE;
 
 struct FieldCameraOffset
 {
-    u8 xPixelOffset;
+    u16 xPixelOffset; // u16 for 64-tile (512px) wide tilemap — must not wrap at 256
     u8 yPixelOffset;
     u8 xTileOffset;
     u8 yTileOffset;
@@ -27,6 +27,7 @@ static void RedrawMapSliceNorth(struct FieldCameraOffset *, const struct MapLayo
 static void RedrawMapSliceSouth(struct FieldCameraOffset *, const struct MapLayout *);
 static void RedrawMapSliceEast(struct FieldCameraOffset *, const struct MapLayout *);
 static void RedrawMapSliceWest(struct FieldCameraOffset *, const struct MapLayout *);
+static void RedrawWidescreenMargin(struct FieldCameraOffset *, const struct MapLayout *);
 static s32 MapPosToBgTilemapOffset(struct FieldCameraOffset *, s32, s32);
 static void DrawWholeMapViewInternal(int, int, const struct MapLayout *);
 static void DrawMetatileAt(const struct MapLayout *, u16, int, int);
@@ -52,12 +53,29 @@ static void ResetCameraOffset(struct FieldCameraOffset *cameraOffset)
     cameraOffset->copyBGToVRAM = TRUE;
 }
 
+// Ring buffer dimensions: 64 tiles wide (two 32×32 screen blocks side by side)
+// to support widescreen rendering. Height stays at 32.
+#define TILEMAP_W 64
+#define TILEMAP_H 32
+
+// Convert tile (x, y) to the GBA split-screen-block offset.
+// A 64×32 tilemap is two 32×32 blocks (each 0x400 entries):
+//   Columns  0-31 → block 0: offset = y * 32 + x
+//   Columns 32-63 → block 1: offset = 0x400 + y * 32 + (x - 32)
+static inline u16 TileXYToOffset(u8 x, u8 y)
+{
+    if (x < 32)
+        return y * 32 + x;
+    else
+        return 0x400 + y * 32 + (x - 32);
+}
+
 static void AddCameraTileOffset(struct FieldCameraOffset *cameraOffset, u32 xOffset, u32 yOffset)
 {
     cameraOffset->xTileOffset += xOffset;
-    cameraOffset->xTileOffset %= 32;
+    cameraOffset->xTileOffset %= TILEMAP_W;
     cameraOffset->yTileOffset += yOffset;
-    cameraOffset->yTileOffset %= 32;
+    cameraOffset->yTileOffset %= TILEMAP_H;
 }
 
 static void AddCameraPixelOffset(struct FieldCameraOffset *cameraOffset, u32 xOffset, u32 yOffset)
@@ -94,6 +112,7 @@ void GetCameraOffsetWithPan(s16 *x, s16 *y)
 void DrawWholeMapView(void)
 {
     DrawWholeMapViewInternal(gSaveBlock1Ptr->pos.x, gSaveBlock1Ptr->pos.y, gMapHeader.mapLayout);
+    RedrawWidescreenMargin(&sFieldCameraOffset, gMapHeader.mapLayout);
     sFieldCameraOffset.copyBGToVRAM = TRUE;
 }
 
@@ -101,21 +120,20 @@ static void DrawWholeMapViewInternal(int x, int y, const struct MapLayout *mapLa
 {
     u8 i;
     u8 j;
-    u32 r6;
-    u8 temp;
+    u8 tileY;
+    u8 tileX;
 
-    for (i = 0; i < 32; i += 2)
+    for (i = 0; i < TILEMAP_H; i += 2)
     {
-        temp = sFieldCameraOffset.yTileOffset + i;
-        if (temp >= 32)
-            temp -= 32;
-        r6 = temp * 32;
-        for (j = 0; j < 32; j += 2)
+        tileY = sFieldCameraOffset.yTileOffset + i;
+        if (tileY >= TILEMAP_H)
+            tileY -= TILEMAP_H;
+        for (j = 0; j < TILEMAP_W; j += 2)
         {
-            temp = sFieldCameraOffset.xTileOffset + j;
-            if (temp >= 32)
-                temp -= 32;
-            DrawMetatileAt(mapLayout, r6 + temp, x + j / 2, y + i / 2);
+            tileX = sFieldCameraOffset.xTileOffset + j;
+            if (tileX >= TILEMAP_W)
+                tileX -= TILEMAP_W;
+            DrawMetatileAt(mapLayout, TileXYToOffset(tileX, tileY), x + j / 2, y + i / 2);
         }
     }
 }
@@ -132,73 +150,115 @@ static void RedrawMapSlicesForCameraUpdate(struct FieldCameraOffset *cameraOffse
         RedrawMapSliceNorth(cameraOffset, mapLayout);
     if (y < 0)
         RedrawMapSliceSouth(cameraOffset, mapLayout);
+    RedrawWidescreenMargin(cameraOffset, mapLayout);
     cameraOffset->copyBGToVRAM = TRUE;
 }
+
+// Visible area in metatiles: 15 high (unchanged), 18 wide (widescreen 288px/16)
+// Redraw positions: at the far visible edge so new tiles are ready when they scroll in
+// Original values: 28 tiles / 14 metatiles (for 240px = 15 metatiles visible)
+// Widescreen:      36 tiles / 18 metatiles (for 288px = 18 metatiles visible)
+#define REDRAW_EDGE_X_TILES  36  // tiles from camera left to rightmost redraw column
+#define REDRAW_EDGE_X_META   18  // metatiles from camera to rightmost redraw position
+#define REDRAW_EDGE_Y_TILES  28  // unchanged from original (height not widened)
+#define REDRAW_EDGE_Y_META   14  // unchanged from original
 
 static void RedrawMapSliceNorth(struct FieldCameraOffset *cameraOffset, const struct MapLayout *mapLayout)
 {
     u8 i;
-    u8 temp;
-    u32 r7;
+    u8 tileX, tileY;
 
-    temp = cameraOffset->yTileOffset + 28;
-    if (temp >= 32)
-        temp -= 32;
-    r7 = temp * 32;
-    for (i = 0; i < 32; i += 2)
+    tileY = cameraOffset->yTileOffset + REDRAW_EDGE_Y_TILES;
+    if (tileY >= TILEMAP_H)
+        tileY -= TILEMAP_H;
+    for (i = 0; i < TILEMAP_W; i += 2)
     {
-        temp = cameraOffset->xTileOffset + i;
-        if (temp >= 32)
-            temp -= 32;
-        DrawMetatileAt(mapLayout, r7 + temp, gSaveBlock1Ptr->pos.x + i / 2, gSaveBlock1Ptr->pos.y + 14);
+        tileX = cameraOffset->xTileOffset + i;
+        if (tileX >= TILEMAP_W)
+            tileX -= TILEMAP_W;
+        DrawMetatileAt(mapLayout, TileXYToOffset(tileX, tileY), gSaveBlock1Ptr->pos.x + i / 2, gSaveBlock1Ptr->pos.y + REDRAW_EDGE_Y_META);
     }
 }
 
 static void RedrawMapSliceSouth(struct FieldCameraOffset *cameraOffset, const struct MapLayout *mapLayout)
 {
     u8 i;
-    u8 temp;
-    u32 r7 = cameraOffset->yTileOffset * 32;
+    u8 tileX;
+    u8 tileY = cameraOffset->yTileOffset;
 
-    for (i = 0; i < 32; i += 2)
+    for (i = 0; i < TILEMAP_W; i += 2)
     {
-        temp = cameraOffset->xTileOffset + i;
-        if (temp >= 32)
-            temp -= 32;
-        DrawMetatileAt(mapLayout, r7 + temp, gSaveBlock1Ptr->pos.x + i / 2, gSaveBlock1Ptr->pos.y);
+        tileX = cameraOffset->xTileOffset + i;
+        if (tileX >= TILEMAP_W)
+            tileX -= TILEMAP_W;
+        DrawMetatileAt(mapLayout, TileXYToOffset(tileX, tileY), gSaveBlock1Ptr->pos.x + i / 2, gSaveBlock1Ptr->pos.y);
     }
 }
 
 static void RedrawMapSliceEast(struct FieldCameraOffset *cameraOffset, const struct MapLayout *mapLayout)
 {
     u8 i;
-    u8 temp;
-    u32 r6 = cameraOffset->xTileOffset;
+    u8 tileX = cameraOffset->xTileOffset;
+    u8 tileY;
 
-    for (i = 0; i < 32; i += 2)
+    for (i = 0; i < TILEMAP_H; i += 2)
     {
-        temp = cameraOffset->yTileOffset + i;
-        if (temp >= 32)
-            temp -= 32;
-        DrawMetatileAt(mapLayout, temp * 32 + r6, gSaveBlock1Ptr->pos.x, gSaveBlock1Ptr->pos.y + i / 2);
+        tileY = cameraOffset->yTileOffset + i;
+        if (tileY >= TILEMAP_H)
+            tileY -= TILEMAP_H;
+        DrawMetatileAt(mapLayout, TileXYToOffset(tileX, tileY), gSaveBlock1Ptr->pos.x, gSaveBlock1Ptr->pos.y + i / 2);
     }
 }
 
 static void RedrawMapSliceWest(struct FieldCameraOffset *cameraOffset, const struct MapLayout *mapLayout)
 {
     u8 i;
-    u8 temp;
-    u8 r5 = cameraOffset->xTileOffset + 28;
+    u8 tileY;
+    u8 tileX = cameraOffset->xTileOffset + REDRAW_EDGE_X_TILES;
 
-    if (r5 >= 32)
-        r5 -= 32;
-    for (i = 0; i < 32; i += 2)
+    if (tileX >= TILEMAP_W)
+        tileX -= TILEMAP_W;
+    for (i = 0; i < TILEMAP_H; i += 2)
     {
-        temp = cameraOffset->yTileOffset + i;
-        if (temp >= 32)
-            temp -= 32;
-        DrawMetatileAt(mapLayout, temp * 32 + r5, gSaveBlock1Ptr->pos.x + 14, gSaveBlock1Ptr->pos.y + i / 2);
+        tileY = cameraOffset->yTileOffset + i;
+        if (tileY >= TILEMAP_H)
+            tileY -= TILEMAP_H;
+        DrawMetatileAt(mapLayout, TileXYToOffset(tileX, tileY), gSaveBlock1Ptr->pos.x + REDRAW_EDGE_X_META, gSaveBlock1Ptr->pos.y + i / 2);
     }
+}
+
+// Redraw the metatile columns that the widescreen renderer shows to the
+// left of xTileOffset.  The renderer subtracts gRenderPad from the screen
+// X before sampling the BG, so the leftmost visible tile is at
+// (xTileOffset - ceil(gRenderPad/8)) in the ring buffer.  After the
+// normal DrawWholeMapViewInternal / edge redraw those positions contain
+// far-right map data that wrapped around -- overwrite them with the
+// correct left-margin map data.
+static void RedrawWidescreenMargin(struct FieldCameraOffset *cameraOffset, const struct MapLayout *mapLayout)
+{
+#ifdef PORTABLE
+    int padMeta = (gRenderPad + 15) / 16;  // metatiles of margin needed
+    if (padMeta == 0)
+        return;
+
+    u8 i;
+    u8 tileX, tileY;
+
+    for (int m = padMeta; m > 0; m--)
+    {
+        tileX = cameraOffset->xTileOffset + TILEMAP_W - m * 2;
+        if (tileX >= TILEMAP_W)
+            tileX -= TILEMAP_W;
+        for (i = 0; i < TILEMAP_H; i += 2)
+        {
+            tileY = cameraOffset->yTileOffset + i;
+            if (tileY >= TILEMAP_H)
+                tileY -= TILEMAP_H;
+            DrawMetatileAt(mapLayout, TileXYToOffset(tileX, tileY),
+                           gSaveBlock1Ptr->pos.x - m, gSaveBlock1Ptr->pos.y + i / 2);
+        }
+    }
+#endif
 }
 
 void CurrentMapDrawMetatileAt(int x, int y)
@@ -313,20 +373,20 @@ static s32 MapPosToBgTilemapOffset(struct FieldCameraOffset *cameraOffset, s32 x
 {
     x -= gSaveBlock1Ptr->pos.x;
     x *= 2;
-    if (x >= 32 || x < 0)
+    if (x >= TILEMAP_W || x < 0)
         return -1;
     x = x + cameraOffset->xTileOffset;
-    if (x >= 32)
-        x -= 32;
+    if (x >= TILEMAP_W)
+        x -= TILEMAP_W;
 
     y = (y - gSaveBlock1Ptr->pos.y) * 2;
-    if (y >= 32 || y < 0)
+    if (y >= TILEMAP_H || y < 0)
         return -1;
     y = y + cameraOffset->yTileOffset;
-    if (y >= 32)
-        y -= 32;
+    if (y >= TILEMAP_H)
+        y -= TILEMAP_H;
 
-    return y * 32 + x;
+    return TileXYToOffset(x, y);
 }
 
 static void CameraUpdateCallback(struct CameraObject *fieldCamera)

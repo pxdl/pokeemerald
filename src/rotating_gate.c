@@ -803,7 +803,7 @@ static void RotatingGate_HideGatesOutsideViewport(struct Sprite *sprite)
     x2 = x + 64; // Dimensions of the rotating gate
     y2 = y + 64;
 
-    if ((s16)x > DISPLAY_WIDTH + 16 - 1 || x2 < -16)
+    if ((s16)x > DISPLAY_WIDTH + gRenderPad + 16 - 1 || x2 < -(gRenderPad + 16))
     {
         sprite->invisible = TRUE;
     }

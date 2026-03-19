@@ -102,6 +102,17 @@ extern unsigned char OAM[OAM_SIZE] __attribute__ ((aligned (4)));
 #define DISPLAY_WIDTH  240
 #define DISPLAY_HEIGHT 160
 
+// Widescreen rendering: max render width for buffer allocation
+// 400px = 50 tiles, enough for 21:9 ultrawide at 160px height
+#define DISPLAY_WIDTH_MAX 400
+
+// Widescreen rendering: half-width padding for centering the 240px viewport
+#ifdef PORTABLE
+extern int gRenderPad;
+#else
+#define gRenderPad 0
+#endif
+
 // Dimensions of the GBA screen in tiles
 #define DISPLAY_TILE_WIDTH  (DISPLAY_WIDTH / TILE_WIDTH)
 #define DISPLAY_TILE_HEIGHT (DISPLAY_HEIGHT / TILE_HEIGHT)

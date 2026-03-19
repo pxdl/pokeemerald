@@ -17,6 +17,8 @@ void Platform_TakeScreenshot(void);
 void Platform_ToggleMute(void);
 
 void Platform_ToggleDebugUI(void);
+void Platform_ToggleWidescreen(void);
+int Platform_IsWidescreen(void);
 
 // Getters for menu state sync
 int Platform_GetScale(void);

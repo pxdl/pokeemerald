@@ -596,7 +596,7 @@ static void UpdateRainSprite(struct Sprite *sprite)
         sprite->y = sprite->tPosY >> 4;
 
         if (sprite->tActive
-         && (sprite->x >= -8 && sprite->x <= DISPLAY_WIDTH + 8)
+         && (sprite->x >= -(8 + gRenderPad) && sprite->x <= DISPLAY_WIDTH + gRenderPad + 8)
          && sprite->y >= -16 && sprite->y <= DISPLAY_HEIGHT + 16)
             sprite->invisible = FALSE;
         else
@@ -966,10 +966,10 @@ static void UpdateSnowflakeSprite(struct Sprite *sprite)
     if (x & 0x100)
         x |= -0x100;
 
-    if (x < -3)
-        sprite->x = 242 - (gSpriteCoordOffsetX + sprite->centerToCornerVecX);
-    else if (x > 242)
-        sprite->x = -3 - (gSpriteCoordOffsetX + sprite->centerToCornerVecX);
+    if (x < -(3 + gRenderPad))
+        sprite->x = (242 + gRenderPad) - (gSpriteCoordOffsetX + sprite->centerToCornerVecX);
+    else if (x > 242 + gRenderPad)
+        sprite->x = -(3 + gRenderPad) - (gSpriteCoordOffsetX + sprite->centerToCornerVecX);
 
     y = (sprite->y + sprite->centerToCornerVecY + gSpriteCoordOffsetY) & 0xFF;
     if (y > 163 && y < 171)
@@ -1452,9 +1452,9 @@ static void FogHorizontalSpriteCallback(struct Sprite *sprite)
 {
     sprite->y2 = (u8)gSpriteCoordOffsetY;
     sprite->x = gWeatherPtr->fogHScrollPosX + 32 + sprite->tSpriteColumn * 64;
-    if (sprite->x >= DISPLAY_WIDTH + 32)
+    if (sprite->x >= DISPLAY_WIDTH + gRenderPad + 32)
     {
-        sprite->x = (DISPLAY_WIDTH * 2) + gWeatherPtr->fogHScrollPosX - (4 - sprite->tSpriteColumn) * 64;
+        sprite->x = ((DISPLAY_WIDTH + gRenderPad) * 2) + gWeatherPtr->fogHScrollPosX - (4 - sprite->tSpriteColumn) * 64;
         sprite->x &= 0x1FF;
     }
 }
@@ -1546,8 +1546,8 @@ void Ash_InitAll(void)
 void Ash_Main(void)
 {
     gWeatherPtr->ashBaseSpritesX = gSpriteCoordOffsetX & 0x1FF;
-    while (gWeatherPtr->ashBaseSpritesX >= DISPLAY_WIDTH)
-        gWeatherPtr->ashBaseSpritesX -= DISPLAY_WIDTH;
+    while (gWeatherPtr->ashBaseSpritesX >= DISPLAY_WIDTH + gRenderPad)
+        gWeatherPtr->ashBaseSpritesX -= (DISPLAY_WIDTH + gRenderPad);
 
     switch (gWeatherPtr->initStep)
     {
@@ -1711,9 +1711,9 @@ static void UpdateAshSprite(struct Sprite *sprite)
 
     sprite->y = gSpriteCoordOffsetY + sprite->tOffsetY;
     sprite->x = gWeatherPtr->ashBaseSpritesX + 32 + sprite->tSpriteColumn * 64;
-    if (sprite->x >= DISPLAY_WIDTH + 32)
+    if (sprite->x >= DISPLAY_WIDTH + gRenderPad + 32)
     {
-        sprite->x = gWeatherPtr->ashBaseSpritesX + (DISPLAY_WIDTH * 2) - (4 - sprite->tSpriteColumn) * 64;
+        sprite->x = gWeatherPtr->ashBaseSpritesX + ((DISPLAY_WIDTH + gRenderPad) * 2) - (4 - sprite->tSpriteColumn) * 64;
         sprite->x &= 0x1FF;
     }
 }
@@ -1921,9 +1921,9 @@ static void UpdateFogDiagonalSprite(struct Sprite *sprite)
 {
     sprite->y2 = gWeatherPtr->fogDPosY;
     sprite->x = gWeatherPtr->fogDBaseSpritesX + 32 + sprite->tSpriteColumn * 64;
-    if (sprite->x >= DISPLAY_WIDTH + 32)
+    if (sprite->x >= DISPLAY_WIDTH + gRenderPad + 32)
     {
-        sprite->x = gWeatherPtr->fogDBaseSpritesX + (DISPLAY_WIDTH * 2) - (4 - sprite->tSpriteColumn) * 64;
+        sprite->x = gWeatherPtr->fogDBaseSpritesX + ((DISPLAY_WIDTH + gRenderPad) * 2) - (4 - sprite->tSpriteColumn) * 64;
         sprite->x &= 0x1FF;
     }
 }
@@ -2197,9 +2197,9 @@ static void UpdateSandstormSprite(struct Sprite *sprite)
 {
     sprite->y2 = gWeatherPtr->sandstormPosY;
     sprite->x = gWeatherPtr->sandstormBaseSpritesX + 32 + sprite->tSpriteColumn * 64;
-    if (sprite->x >= DISPLAY_WIDTH + 32)
+    if (sprite->x >= DISPLAY_WIDTH + gRenderPad + 32)
     {
-        sprite->x = gWeatherPtr->sandstormBaseSpritesX + (DISPLAY_WIDTH * 2) - (4 - sprite->tSpriteColumn) * 64;
+        sprite->x = gWeatherPtr->sandstormBaseSpritesX + ((DISPLAY_WIDTH + gRenderPad) * 2) - (4 - sprite->tSpriteColumn) * 64;
         sprite->x &= 0x1FF;
     }
 }
